@@ -16,7 +16,7 @@ Telefonda Safari > Paylaş > Ana Ekrana Ekle dersen tam ekran ve çevrimdışı 
 `www/` içinde bir şey değişince 2. adımı yinele.
 
 ## Mac yoksa
-Projeyi GitHub'a yükle, Actions > "iOS ipa" > Run workflow. Çıkan imzasız `.ipa` dosyası
+Actions > "iOS ipa" > Run workflow. Bitince imzasız `.ipa` dosyası Releases sayfasına düşer;
 AltStore veya Sideloadly ile kendi Apple hesabınla imzalanıp yüklenir (ücretsiz hesapta 7 günde bir yenilenir).
 
 ## Dosyalar

@@ -5,3 +5,4 @@ ios/App/App/public/
 DerivedData/
 xcuserdata/
 *.zip
+*.ipa

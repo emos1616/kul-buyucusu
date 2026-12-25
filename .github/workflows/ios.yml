@@ -1,6 +1,8 @@
 # Mac olmadan imzasız .ipa üretir. Actions sekmesinden elle başlatılır.
 name: iOS ipa
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-latest
@@ -18,3 +20,9 @@ jobs:
           zip -qry KulBuyucusu.ipa Payload
       - uses: actions/upload-artifact@v4
         with: { name: KulBuyucusu-ipa, path: KulBuyucusu.ipa }
+      - name: Releases sayfasına koy
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" KulBuyucusu.ipa --target "$GITHUB_SHA" \
+            --title "Kül Büyücüsü 1.0.${{ github.run_number }}" \
+            --notes "İmzasız iPhone uygulaması. Sideloadly veya AltStore ile yüklenir."
