@@ -1,0 +1,6 @@
+{
+  // Oyunun web sürümü: www/ klasörü olduğu gibi yayınlanır
+  "name": "kul-buyucusu",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./www" }
+}
