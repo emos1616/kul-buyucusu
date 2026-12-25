@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kül Büyücüsü</title>
+<meta name="claude:search" content="Piksel art aksiyon RPG oyunu. Asalı bir büyücüyle 15 bölümde canavar öldürüp seviye atlanır, aktif ve pasif yetenekler geliştirilir, üç bölüm sonu canavarı yenilir. Hades ve Diablo tarzında, telefonda dokunmatik, bilgisayarda klavye ve fareyle oynanır.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#180c1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kül Büyücüsü">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv" aria-label="Oyun alanı"></canvas>
+
+<div id="hud" hidden>
+  <div id="stick"></div>
+  <div id="base" hidden><div id="knob"></div></div>
+  <div id="stat">
+    <div id="lv">1</div>
+    <div id="bars"><div class="bar" id="hp"><b></b><i></i><span></span></div><div class="bar" id="mp"><b></b></div><div class="bar" id="xp"><b></b></div></div>
+  </div>
+  <div id="rooms"></div>
+  <div id="tr"><button id="pauseB" aria-label="Duraklat"><i></i><i></i></button><button id="plus" class="glow" data-i="star" hidden aria-label="Beceri puanı kullan"><span></span></button></div>
+  <div id="boss" hidden><span></span><div class="bar"><b></b></div></div>
+  <div id="pad">
+    <button class="rb" id="atk" data-i="bolt" aria-label="Saldır"></button>
+    <button class="rb" id="dash" aria-label="Işınlan" data-i="dash"><s></s></button>
+    <button class="rb sk" aria-label="1. yetenek"></button><button class="rb sk" aria-label="2. yetenek"></button><button class="rb sk" aria-label="3. yetenek"></button><button class="rb sk" aria-label="4. yetenek"></button>
+  </div>
+  <div id="banner" aria-live="polite"></div><div id="hint" aria-live="polite"></div>
+</div>
+
+<main class="screen" id="title" hidden>
+  <h1>Kül Büyücüsü</h1>
+  <nav><button class="btn main" id="play"><span>Oyuna başla</span></button><button class="btn" id="tSet">Ayarlar</button></nav>
+</main>
+
+<main class="screen" id="map" hidden>
+  <header><button class="btn sq" id="mBack" aria-label="Geri">‹</button><div class="lvl"><span id="mLv"></span><div class="bar"><b id="mXp"></b></div></div><button class="btn" id="toSk"></button></header>
+  <div id="acts"></div>
+  <footer><div><h2 id="lvName"></h2><div id="lvFoes"></div></div><button class="btn main" id="go">Savaşa gir</button></footer>
+</main>
+
+<main class="screen" id="skills" hidden>
+  <header><button class="btn sq" id="skBack" aria-label="Geri">‹</button><h2>Yetenekler</h2><p class="pt"><b id="pts"></b> puan</p></header>
+  <div id="tabs" role="tablist"><button role="tab" data-t="sk">Aktif</button><button role="tab" data-t="pa">Pasif</button><button role="tab" data-t="st">Asalar</button></div>
+  <div class="split"><div><div id="grid"></div><button class="link" id="respec">Puanları sıfırla</button></div><section id="detail" class="panel"></section></div>
+</main>
+
+<main class="screen mid" id="boon" hidden><h2>Bir lütuf seç</h2><p>Bu bölümün sonuna kadar seninle.</p><div id="cards"></div></main>
+
+<main class="screen mid" id="pause" hidden><h2>Duraklatıldı</h2><nav><button class="btn main" id="cont">Devam et</button><button class="btn" id="pSk">Yetenekler</button><button class="btn" data-set="mus"><span>Müzik</span> <em></em></button><button class="btn" data-set="sfx"><span>Ses efektleri</span> <em></em></button><button class="btn" id="quit">Bölümü bırak</button></nav></main>
+
+<main class="screen mid" id="settings" hidden><h2>Ayarlar</h2><nav><button class="btn" data-set="mus"><span>Müzik</span> <em></em></button><button class="btn" data-set="sfx"><span>Ses efektleri</span> <em></em></button><button class="btn" data-set="shake"><span>Ekran sarsıntısı</span> <em></em></button><button class="btn" data-set="vib"><span>Titreşim</span> <em></em></button><button class="btn main" id="setBack">Tamam</button></nav></main>
+
+<main class="screen mid" id="result" hidden><h2 id="rT"></h2><div id="rS" role="img"></div><dl id="rD"></dl><p id="rN"></p><nav><button class="btn main" id="next"></button><button class="btn" id="rSk"></button><button class="btn" id="rMap">Harita</button></nav></main>
+
+<script src="js/sprites.js"></script>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

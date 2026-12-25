@@ -1,0 +1,28 @@
+# Kül Büyücüsü
+
+Piksel art aksiyon RPG. 15 bölüm, 3 patron, 8 aktif ve 8 pasif yetenek, 4 asa.
+
+## Dene
+`npm start` ya da `www/` klasörünü herhangi bir statik sunucuya koy (HTTPS).
+Telefonda Safari > Paylaş > Ana Ekrana Ekle dersen tam ekran ve çevrimdışı çalışır.
+
+## iPhone uygulaması (Mac ve Xcode)
+1. `npm install`
+2. `npm run ios:sync`
+3. `npm run ios:open`
+4. Xcode'da App > Signing & Capabilities altında kendi Team'ini seç, gerekirse Bundle Identifier'ı değiştir.
+5. iPhone'u bağla, Run'a bas. App Store için Product > Archive.
+
+`www/` içinde bir şey değişince 2. adımı yinele.
+
+## Mac yoksa
+Projeyi GitHub'a yükle, Actions > "iOS ipa" > Run workflow. Çıkan imzasız `.ipa` dosyası
+AltStore veya Sideloadly ile kendi Apple hesabınla imzalanıp yüklenir (ücretsiz hesapta 7 günde bir yenilenir).
+
+## Dosyalar
+- `www/js/data.js`: yetenekler, canavarlar, bölümler, bütün denge sayıları
+- `www/js/sprites.js`: piksel art karakterler, simgeler, oda çizimi
+- `www/js/game.js`: savaş, yapay zekâ, oda üretimi
+- `www/js/render.js`, `ui.js`, `audio.js`: çizim, arayüz ve dokunmatik, ses
+
+Yazı tipi: Jersey 10 (SIL OFL, `www/fonts/OFL.txt`).

@@ -1,0 +1,7 @@
+{
+  "appId": "com.kulbuyucusu.oyun",
+  "appName": "Kül Büyücüsü",
+  "webDir": "www",
+  "backgroundColor": "#1c0f20",
+  "ios": { "contentInset": "never", "scrollEnabled": false, "backgroundColor": "#1c0f20" }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "kul-buyucusu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kül Büyücüsü: piksel art aksiyon RPG",
+  "scripts": {
+    "start": "npx --yes serve www",
+    "ios:sync": "cap sync ios",
+    "ios:open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.1"
+  }
+}
