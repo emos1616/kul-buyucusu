@@ -1,5 +1,5 @@
 'use strict';
-/* Reklam filmi: gerçek oyun motoruyla kare kare çekilir. 1080x1920, 60 kare/sn, 120 BPM (vuruş 0,5 sn). */
+/* Reklam filmi: gerçek oyun motoruyla kare kare çekilir. 1080x1920, 60 kare/sn, 150 BPM (vuruş 0,4 sn, ölçü 1,6 sn). */
 const OUT = mk(1080, 1920), O = OUT.getContext('2d'); let CUES = [], NOW = 0;
 SND.play = k => CUES.push([+NOW.toFixed(3), k]);
 UI.banner = UI.hint = UI.hud = () => { }; gainXP = () => { }; const realHurt = hurt;
@@ -27,60 +27,79 @@ const vign = (a, c = '20,4,14') => { const g = O.createRadialGradient(540, 860, 
 const ICO = {}, iconCv = k => ICO[k] ||= (() => { const p = new Pix(18, 18), q = new Pix(16, 16); ICON[k](q); q.d.forEach((v, i) => { if (v >= 0) p.d[(Math.floor(i / 16) + 1) * 18 + i % 16 + 1] = v; }); return p.outline().cv(); })();
 function hpbar(f, y) { O.fillStyle = '#160a1a'; O.fillRect(196, y - 12, 688, 84); O.fillStyle = '#4a1a2a'; O.fillRect(208, y, 664, 60); O.fillStyle = '#ff3a4a'; O.fillRect(208, y, Math.max(12, 664 * f), 60); }
 
-const skillShot = (k, act, seed, set, tick, label) => ({
-  len: 1, init() { stage(act, seed, { k, pow: 70, staff: ['cirak', 'kemik', 'diken', 'kul'][seed % 4] }); set(); adv(.5, 6); },
-  draw(t, f) { tick(t, f); draw(); shoot(1.32 - .14 * ease(t / .3) + t * .05); vign(.55); flash(.75 - t * 7); pic(iconCv(k), 540, 270, 12 * (1 + .7 * (1 - ease(t / .12)))); word(label, 470, 210, t, { c: '#fff2da', sd: hx(mix(SKILLS[k].col, 0x401020, .35)) }); }
-});
-const bossShot = (k, act, seed, label, pat, mv, c) => ({
-  len: 1.5, init() { stage(act, seed, { boss: 1, y: C.y + 56, pow: 20, staff: 'kul' }); const e = this.e = foe(k, C.x, C.y - 38); G.parts = []; e.st = 'do'; e.act = pat; e.tm = 9; e.n = 0; e.f = 0; P.dcdT = 0; V.y = C.y + 30; adv(1, 22); },
-  draw(t, f) { mv(t, f, this.e); adv(1.1); draw(); shoot(1.75 - .5 * ease(t / .35) + t * .04, 540, 640, t < .3 ? rnd(-14, 14) : 0); vign(.6); flash(.8 - t * 7); word(label, 330, 230, t - .1, { c: '#fff2da', sd: c }); }
-});
 const embers = () => { G.on = false; scene.bg = null; scene.em = []; scene.draw(0); for (const e of scene.em) e.y = rnd(scene.h); };
 
+
+/* patron geçidi: sayaç artar, can erir, her patron vuruşta patlar */
+const GECIT = [
+  ['bone', 0, 'KEMİK KRAL', 'spiral', 'fire', .4, 'kemik', '#7a4a9a'], ['queen', 1, 'ÖRÜMCEK ANA', 'fan', 'chain', .4, 'diken', '#6a8a20'], ['ash', 2, 'KÜL LORDU', 'spiral', 'frost', .8, 'kul', '#d0341c'],
+  ['frostq', 3, 'BUZ KRALİÇESİ', 'fan', 'meteor', .8, 'kul', '#2f6fc0'], ['pharaoh', 4, 'FİRAVUN', 'wave', 'spike', .8, 'kum', '#a8741c'], ['kraken', 5, 'DERİNLERİN AĞZI', 'spiral', 'storm', .8, 'deniz', '#8a3f86'], ['drake', 6, 'KRİSTAL EJDER', 'ring', 'beam', .8, 'kristal', '#7a3fc0'],
+  ['hydra', 7, 'HİDRA', 'fan', 'fire', .8, 'zehir', '#3f8a2a'], ['clock', 8, 'SAAT USTASI', 'cross', 'time', .8, 'zaman', '#b0702a'], ['count', 9, 'KAN KONTU', 'ring', 'clone', .8, 'kan', '#b0203a'], ['storm', 10, 'FIRTINA LORDU', 'spiral', 'chain', .8, 'simsek', '#4a62b8']
+];
+const LEAD = { fire: 15, chain: 2, frost: 6, meteor: 50, spike: 8, storm: 26, beam: 14, time: 4, clone: 40 };
+function lifebar(v, y = 1700) {
+  const w = 800, x = 140, c = v > .5 ? '#5fd04a' : v > .22 ? '#ffb03a' : '#ff3a4a'; O.fillStyle = '#160a1a'; O.fillRect(x - 14, y - 14, w + 28, 88); O.fillStyle = '#4a1a2a'; O.fillRect(x, y, w, 60); O.fillStyle = c; O.fillRect(x, y, Math.max(10, Math.round(w * v / 10) * 10), 60); O.fillStyle = 'rgba(255,255,255,.35)'; O.fillRect(x, y, Math.max(10, Math.round(w * v / 10) * 10), 14);
+}
+const gecit = ([k, act, label, pat, sk, len, staff, c], i) => ({
+  len, init() {
+    stage(act, 70 + i, { boss: 1, y: C.y + 58, pow: 26, staff, k: sk }); rm0.pillars = []; const e = this.e = foe(k, C.x, C.y - 34); e.hp = e.hpM = 1e9; e.dir = 1; e.st = 'do'; e.act = pat; e.tm = 9; e.n = 0; e.f = 0; V.y = C.y + 30;
+    const L = LEAD[sk] || 10; adv(1, Math.max(4, 46 - L)); P.cd = {}; cast(0, { ang: -Math.PI / 2, d: 92 }); if (sk === 'time') adv(1, 4); adv(1, L); G.nums = G.nums.slice(-3); I.atk = true; I.aim = -Math.PI / 2;
+  },
+  draw(t, f) {
+    const K = Math.round(len * 60 * .68), e = this.e; if (f === 0) CUES.push([NOW, 'no' + i], [NOW, { frost: 'frost', spike: 'frost', storm: 'zap', chain: 'zap', beam: 'beam', time: 'vortex', clone: 'shield' }[sk] || 'fire']);
+    if (sk === 'chain' && f === 10) { P.cd = {}; cast(0, { ang: -Math.PI / 2, d: 92 }); }
+    if (f === K) { e.D = { ...e.D }; kill(e); G.stop = 0; G.slow = 0; boom(e.x, e.y - 12, 74, 0, 0xffb03a); boom(e.x - 18, e.y - 30, 46, 0, 0xfff0b0); I.atk = false; G.drops = []; shake(12); }
+    I.mx = Math.sin(t * 7 + i) * .8; I.my = 0; e.dir = 1; adv(f < K ? 1.1 : .75); e.fl = f > K - 5 && f < K ? .05 : 0; G.drops = []; draw();
+    const h = f >= K ? Math.exp(-(t - K / 60) * 9) : 0; shoot(2 - .4 * ease(t / .16) + t * .06 + .14 * h, 540, 800, rnd(-26, 26) * h, 170 + rnd(-26, 26) * h); vign(.6); flash(.28 - t * 3); flash(h * .3, '#ffd08a');
+    word(String(i + 1), 220, 400, t + .06, { c: '#ffc95a', sd: '#8a3a1a' }); word(label, 455, 200, t + .02, { c: '#fff2da', sd: c });
+    const v = n => 1 - n / 11.6; lifebar(v(i) + (v(i + 1) - v(i)) * ease((t - .06) / .2));
+  }
+});
+const arrow = (x, y, dir, s, c = '#ffc95a') => { O.save(); O.translate(x, y); O.scale(s, s * dir); for (const [g, k] of [[3, '#160a1a'], [0, c]]) { O.fillStyle = k; O.fillRect(-4 - g, -26 - g, 8 + g * 2, 18 + g * 2); for (let i = 0; i < 6; i++) O.fillRect(-12 + i * 2 - g, -8 + i * 2 - (i ? 0 : g), 24 - i * 4 + g * 2, 2 + g); } O.restore(); };
+/* dev patron, minik büyücü: oyunun kendi çizimleri büyütülmüş */
+const dev = (t, z, dark = 0, glow = 0) => {
+  O.imageSmoothingEnabled = false; O.fillStyle = '#0a0414'; O.fillRect(0, 0, 1080, 1920); O.save(); O.translate(540, 900); O.scale(z, z); O.translate(-540, -900); const w = rm0.img.width * 6, h = rm0.img.height * 6; O.drawImage(rm0.img, 540 - w / 2, 1000 - h / 2, w, h); O.fillStyle = 'rgba(12,4,26,.55)'; O.fillRect(-300, -300, 1700, 2600);
+  O.globalCompositeOperation = 'lighter'; O.globalAlpha = .5 + Math.sin(t * 9) * .08; const L = light(120, 0xb050ff); O.drawImage(L, 540 - 780, 760 - 780, 1560, 1560); O.globalAlpha = .95; O.drawImage(light(48, 0x6fb4ff), 540 - 260, 1560 - 260, 520, 520); O.globalCompositeOperation = 'source-over'; O.globalAlpha = 1;
+  const F = SPR.void.f[Math.floor(t * 7) & 3], by = 800 + Math.sin(t * 5) * 14; O.fillStyle = 'rgba(0,0,0,.5)'; O.fillRect(240, 1236, 600, 40); pic(F[0], 540, by, 13); if (dark) { O.globalAlpha = dark; pic(tint(F[0], '#0a0414'), 540, by, 13); O.globalAlpha = 1; }
+  if (glow) { O.globalCompositeOperation = 'lighter'; O.globalAlpha = glow; for (const x of [-4.5, 5]) O.drawImage(light(32, 0xff3ac0), 540 + x * 13 - 130, by - 15 * 13 - 130, 260, 260); O.globalCompositeOperation = 'source-over'; O.globalAlpha = 1; }
+  O.fillStyle = 'rgba(0,0,0,.5)'; O.fillRect(484, 1628, 112, 16); pic(SPR.mage.f[0][0], 540, 1565, 5.6); pic(STAFF.hiclik[24], 582, 1538, 5.6); O.restore();
+};
 const FILM = [
-  /* 1. KANCA: tek can, dört bir yan canavar */
-  { len: 4, init() { stage(0, 5, { k: 'meteor', pow: 90 }); ring(['skel', 'ghoul', 'skel', 'archer'], 11, 52); ring(['skel', 'bat', 'knight', 'skel', 'golem'], 15, 88); ring(['ghoul', 'skel'], 12, 122); for (const e of G.foes) { e.hp = e.hpM = Math.min(e.hpM, 160); e.tm = 9; e.dir = e.x < P.x ? 1 : -1; } P.hp = 1; P.hpM = 100; P.leech = 0; adv(.4, 3); },
-    draw(t, f) {
-      if (t < 2) { adv(.16); for (const e of G.foes) e.w += .09; if (f % 60 === 0) CUES.push([NOW, 'heart']); }
-      if (f === 120) { const go = (x, y, T, r) => G.zones.push({ k: 'meteor', x, y, r, t: 0, T, c: 0xff5a2a, fn: z => { boom(z.x, z.y, z.r, 9, 0xff5a2a); shake(12); } }); P.swing = 1.4; P.ang = -Math.PI / 2; go(P.x, P.y - 2, 1, 86); go(P.x - 62, P.y - 58, 1.05, 60); go(P.x + 64, P.y - 50, 1.1, 60); go(P.x - 56, P.y + 58, 1.15, 60); go(P.x + 60, P.y + 60, 1.2, 60); go(P.x, P.y - 104, 1.25, 60); CUES.push([NOW, 'fall']); }
-      if (t >= 2) { if (t < 3) for (const e of G.foes) e.stun = 1; adv(t < 3 ? 1 : t < 3.35 ? .45 : .8); P.hp = 1; }
-      draw(); const hit = t > 3 && t < 3.4; shoot(t < 2 ? 1.32 + t * .15 : t < 3 ? 1.62 - (t - 2) * .42 : 1.2 - (t - 3) * .08 + .3 * Math.exp(-(t - 3) * 7), 540, 790, hit ? rnd(-26, 26) : 0, hit ? rnd(-26, 26) : 0); vign(t < 3 ? .8 : .4, t < 2 ? '90,4,18' : '20,4,14');
-      if (t < 2) { const b = t % 1 < .14 ? 1 : 0; word('1 CANI KALDI', 330, 230 + b * 10, t + .2, { still: 1, c: '#ffffff', sd: '#d01a30', sh: b * 5 }); hpbar(.01, 450); }
-      else if (t < 3) { word('YANLIŞ BÜYÜCÜYE', 330, 190, t - 2); word('ÇATTILAR', 500, 270, t - 2.5, { c: '#ffc95a', sh: t > 2.6 ? 3 : 0 }); }
-      flash(t > 3 ? 1.1 - (t - 3) * 5 : 0); if (t > 3.8) flash((t - 3.8) * 5, '#120a18');
+  /* 1. KANCA: sen / o */
+  { len: 1.6, init() { stage(11, 3, { boss: 1 }); }, draw(t, f) {
+      if (f === 0) CUES.push([NOW, 'vur1']); if (f === 48) CUES.push([NOW, 'vur2'], [NOW, 'roar']); const b = t < .8, u = b ? t : t - .8, sh = b ? 0 : 26 * Math.exp(-u * 6);
+      O.setTransform(1, 0, 0, 1, rnd(-sh, sh), rnd(-sh, sh)); dev(t, b ? 1.02 + t * .04 : 1.16 - .06 * ease(u / .2) + u * .06); O.setTransform(1, 0, 0, 1, 0, 0); vign(.45, '10,2,26');
+      const j = Math.abs(Math.sin(t * 7.85)) * 16; if (b) { word('SEN', 1300, 260, t, { still: 1, c: '#ffffff', sd: '#3a62c0' }); arrow(540, 1482 - j, 1, 3); } else { word('RAKİBİN', 215, 330, u + .05, { c: '#ff5ad0', sd: '#5a1a8a', sh: 4 }); } flash(b ? 0 : .4 - u * 4, '#ffd0f4');
     } },
-  /* 2. isim */
-  { len: 2, init() { seedR(9); S = fresh(); embers(); }, draw(t) { scene.draw(t * 1.5 + 1); shoot(1.5 - .42 * ease(t / .5) + t * .04, 540, 1160); vign(.45); word('KÜL', 330, 330, t, { sh: t < .2 ? 12 : 0 }); word('BÜYÜCÜSÜ', 590, 330, t - .25, { c: '#ffc95a', sh: t < .5 ? 10 : 0 }); word('15 BÖLÜM', 1400, 150, t - .75); word('8 YETENEK', 1540, 150, t - 1); word('3 PATRON', 1680, 150, t - 1.25); flash(1 - t * 4); } },
-  /* 3. yetenek sağanağı */
-  skillShot('fire', 0, 20, () => { for (let i = 0; i < 12; i++) foe(['skel', 'archer', 'ghoul'][i % 3], P.x - 50 + i % 4 * 33, P.y - 58 - Math.floor(i / 4) * 24); }, (t, f) => { if (f === 5) cast(0, { ang: -Math.PI / 2, d: 80 }); if (f === 32) { P.cd.fire = 0; cast(0, { ang: -Math.PI / 2 + .3, d: 80 }); } adv(1.35); }, 'YAK'),
-  skillShot('frost', 1, 21, () => ring(['slime', 'spider', 'shroom', 'shaman'], 15, 48), (t, f) => { if (f === 8) cast(0); adv(1); }, 'DONDUR'),
-  skillShot('chain', 0, 22, () => { for (let i = 0; i < 13; i++) foe(['knight', 'skel', 'archer'][i % 3], P.x - 84 + i % 5 * 42, P.y - 42 - Math.floor(i / 5) * 32); }, (t, f) => { if (f === 6 || f === 24 || f === 42) { P.cd.chain = 0; cast(0, { ang: -Math.PI / 2 + (f - 24) / 40, d: 80 }); } adv(1); }, 'ÇARP'),
-  skillShot('vortex', 2, 23, () => { for (let i = 0; i < 15; i++) { const a = i / 15 * TAU; foe(['imp', 'hound', 'imp', 'knight'][i % 4], P.x + Math.cos(a) * 72, P.y - 74 + Math.sin(a) * 46); } }, (t, f) => { if (f === 3) cast(0, { ang: -Math.PI / 2, d: 74 }); if (f === 0) P.pow = 22; if (f === 50) for (const z of G.zones) if (z.k === 'vortex') z.t = 2.96; adv(f < 46 ? 3 : 1.6); }, 'YUT'),
-  skillShot('whirl', 1, 24, () => ring(['spider', 'slime', 'shroom'], 14, 40), (t, f) => { if (f === 5) cast(0); I.mx = Math.cos(t * 6) * .9; I.my = Math.sin(t * 6) * .9; adv(1.3); }, 'BİÇ'),
-  skillShot('beam', 2, 25, () => { for (let i = 0; i < 16; i++) foe(['golem', 'imp', 'hound', 'knight'][i % 4], P.x - 90 + i % 6 * 36, P.y - 46 - Math.floor(i / 6) * 34); P.pow = 34; }, (t, f) => { if (f === 5) cast(0, { ang: -Math.PI / 2 - .5, d: 80 }); I.aim = -Math.PI / 2 - .55 + t * 1.3; adv(1.1); }, 'ERİT'),
-  /* 4. ölmek bile ilerletir */
-  { len: 1.1, init() { stage(2, 31, { hurt: 1 }); ring(['knight', 'hound', 'imp'], 9, 40); foe('golem', P.x - 26, P.y - 12); P.hp = 5; P.hpM = 300; },
-    draw(t, f) { if (f === 8) { P.inv = 0; hurt(50); G.over = 99; } adv(t < .13 ? .6 : 1.2); draw(); shoot(1.35 + t * .12); O.globalCompositeOperation = 'saturation'; O.globalAlpha = clamp((t - .15) * 3, 0, .85); O.fillStyle = '#444'; O.fillRect(0, 0, 1080, 1920); O.globalAlpha = 1; O.globalCompositeOperation = 'source-over'; vign(.85); word('ÖLDÜN', 1420, 330, t - .15, { c: '#ff4a55', sd: '#5a0c1c' }); flash(.5 - t * 5); } },
-  { len: 1.9, init() { stage(0, 33, { y: C.y + 10 }); this.lv = 0; },
-    draw(t, f) {
-      const l = Math.round(1 + 29 * ease(t / 1.35)); if (l !== this.lv && f % 4 === 0) { this.lv = l; G.zones.push({ k: 'ring', x: P.x, y: P.y, r: 30 + l * 2, t: .16, T: .5, c: 0xffe08a }); burst(P.x, P.y - 12, 26, [0xffe08a, 0xffffff, 0xffb03a], 90 + l * 3); CUES.push([NOW, 'lv' + l]); } S.staff = ['cirak', 'kemik', 'diken', 'kul'][Math.min(3, l / 8 | 0)];
-      adv(1); draw(); shoot(1.45 + t * .16); vign(.5); word('AMA GÜÇLENDİN', 330, 210, t, { c: '#ffc95a' }); word('SEVİYE ' + l, 1330, 230, 1, { sh: t < 1.3 ? 4 : 0 });
-      Object.keys(SKILLS).forEach((k, i) => { const q = t - .15 - i * .13; if (q > 0) pic(iconCv(k), 540 + (i % 4 - 1.5) * 200, 1510 + (i >> 2) * 160, 7.5 * (1 + 1.2 * (1 - ease(q / .15)))); }); flash(.9 - t * 5, '#ffe08a');
+  /* 2. soru */
+  { len: 1.6, init() { seedR(12); this.k = GECIT.map(g => g[0]); rm0 = genRoom(11, 7, true); }, draw(t, f) {
+      const n = Math.floor(f / 6), k = [...this.k, 'void'][n % 12]; if (f % 6 === 0) CUES.push([NOW, 'tik' + n]);
+      O.fillStyle = '#2a1a48'; O.fillRect(0, 0, 1080, 1920); O.globalAlpha = .5; O.drawImage(light(120, 0xb050ff), 540 - 900, 1050 - 900, 1800, 1800); O.globalAlpha = 1; const s = SPR[k], z = Math.min(860 / s.w, 760 / s.h) * (1.06 - (f % 6) * .01); pic(tint(s.f[0][0], '#12061e'), 540 + 16, 1090 + 16, z); pic(s.f[f % 6 < 3 ? 0 : 1][0], 540, 1090, z); vign(.75);
+      word('KAÇINCIDA', 310, 260, t + .05, { c: '#fff2da' }); word('DÜŞERSİN?', 530, 260, t - .38, { c: '#ffc95a', sh: t > .5 && t < .7 ? 8 : 0 }); if (t > .8) lifebar(ease((t - .8) / .5)); flash(.35 - t * 4);
     } },
-  /* 5. patronlar */
-  bossShot('bone', 0, 41, 'KEMİK KRAL', 'spiral', t => { I.mx = Math.sin(t * 5); I.my = Math.cos(t * 3) * .4; }, '#7a4a9a'),
-  bossShot('queen', 1, 42, 'ÖRÜMCEK ANA', 'fan', (t, f) => { I.mx = -Math.sin(t * 4); I.my = .2; if (f === 34) dash(); }, '#6a8a20'),
-  bossShot('ash', 2, 43, 'KÜL LORDU', 'spiral', (t, f, e) => { if (f === 20) { e.act = 'rain'; e.n = 0; } if (f === 26) e.act = 'spiral'; I.mx = Math.cos(t * 4); I.my = .3; if (f === 50) dash(); }, '#d0341c'),
+  ...GECIT.map(gecit),
+  /* 4. on ikinci: sessizlik */
+  { len: 1.6, init() { stage(11, 3, { boss: 1 }); }, draw(t, f) {
+      if (f === 0) CUES.push([NOW, 'dur']); if (f === 24 || f === 60) CUES.push([NOW, 'heart']); dev(t, 1 + t * .1, clamp(1 - (t - .75) * 1.6, 0, 1) * .96, clamp((t - .2) * 2, 0, 1)); O.globalAlpha = clamp(.72 - (t - .75), .1, .72); O.fillStyle = '#04010a'; O.fillRect(0, 0, 1080, 1920); O.globalAlpha = 1;
+      O.globalCompositeOperation = 'lighter'; O.globalAlpha = clamp((t - .15) * 3, 0, .9); for (const x of [-58, 65]) O.drawImage(light(16, 0xff3ac0), 540 + x - 70, 605 + t * -4 - 70, 140, 140); O.globalCompositeOperation = 'source-over'; O.globalAlpha = 1; vign(.9, '4,0,12');
+      word('12', 235, 430, t - .1, { c: '#ff3a4a', sd: '#5a0c1c' }); word('SONUNCU', 1330, 230, t - .8, { c: '#fff2da', sd: '#5a1a8a' }); lifebar(.03); if (Math.floor(t * 5) % 2) { O.strokeStyle = '#ff3a4a'; O.lineWidth = 8; O.strokeRect(122, 1682, 836, 96); } flash((t - 1.5) * 5);
+    } },
+  /* 5. büyük kapışma */
+  { len: 3.2, init() { stage(11, 88, { boss: 1, y: C.y + 60, pow: 46, staff: 'hiclik', k: 'storm' }); rm0.pillars = []; for (const k in SKILLS) S.sk[k] = 5; const e = this.e = foe('void', C.x, C.y - 40); e.hp = e.hpM = 1e9; e.st = 'do'; e.act = 'spiral'; e.tm = 99; e.n = 0; e.f = 0; e.rage = 1; for (let i = 0; i < 9; i++) foe(['shade', 'eye'][i % 2], C.x - 90 + i * 22, C.y - 50 + (i % 3) * 26); V.y = C.y + 30; G.zones = []; adv(1, 20); this.c = { 0: 'clone', 16: 'storm', 48: 'meteor', 96: 'spike', 120: 'beam', 144: 'meteor' }; },
+    draw(t, f) {
+      const k = this.c[f], e = this.e; if (k) { S.slots[0] = k; P.cd = {}; P.mp = 999; cast(0, { ang: -Math.PI / 2, d: 84 }); } if (f === 110) { e.act = 'cross'; e.n = 0; e.f = 0; } if (f % 48 === 0 && f) for (let i = 0; i < 4; i++) foe(['shade', 'eye'][i % 2], C.x - 80 + i * 52, C.y - 20); I.atk = f < 118 || f > 175; I.aim = -Math.PI / 2; I.mx = Math.sin(t * 5) * .9; I.my = Math.cos(t * 3) * .2; e.tm = 99; G.stop = 0; G.slow = 0; adv(1.15); e.fl = f % 48 < 3 ? .05 : 0; G.drops = []; draw();
+      const q = t % .8, h = Math.exp(-q * 9); shoot(1.16 + .1 * h + t * .03, 540, 800, rnd(-14, 14) * h, 60 + rnd(-14, 14) * h); vign(.55, '20,4,40'); flash(.22 * h, '#f0d0ff');
+      const W = [['60 BÖLÜM', '#ffc95a'], ['12 YETENEK', '#6fe8ff'], ['13 ASA', '#b6ff5a'], ['1 CAN', '#ff5a6a']], i = Math.min(3, Math.floor(t / .8 + 1e-6)); word(W[i][0], 300, 300, q + .03, { c: W[i][1], sd: '#3a1a5a' }); lifebar(.03);
+    } },
   /* 6. yarım bırakan kanca */
-  { len: 2.4, init() { stage(2, 51, { boss: 1, y: C.y + 74, staff: 'kul' }); this.e = foe('ash', C.x, C.y - 22); this.e.st = 'wind'; this.e.tm = 99; G.parts = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 22; i++) { const a = i / 22 * TAU + j * .14, r = 118 + j * 26; shot({ x: P.x + Math.cos(a) * r, y: P.y + Math.sin(a) * r, a: a + Math.PI, v: 40, k: 'flame', d: 0, r: 3, life: 99 }); } P.hp = 20; P.hpM = 100; V.y = C.y + 40; },
-    draw(t, f) { this.e.tm = 99; if (f % 30 === 0) CUES.push([NOW, 'heart']); adv(t < 2.2 ? .82 : .4); P.dir = 1; P.ang = -Math.PI / 2; draw(); shoot(1.1 + t * t * .1, 540, 960, rnd(-1, 1) * t * 3, 190 + rnd(-1, 1) * t * 3); vign(.75, '80,6,10'); word('ONU SEN', 230, 220, t); word('YENEBİLİR MİSİN?', 400, 230, t - .5, { c: '#ffc95a', sh: t > 1.4 ? 4 : 0 }); flash(.6 - t * 5); } },
+  { len: 1.6, init() { stage(11, 51, { boss: 1, y: C.y + 66, staff: 'hiclik' }); rm0.pillars = []; const e = this.e = foe('void', C.x, C.y - 30); e.st = 'wind'; e.tm = 99; G.zones = []; G.parts = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 20; i++) { const a = i / 20 * TAU + j * .16, r = 92 + j * 26; shot({ x: P.x + Math.cos(a) * r, y: P.y + Math.sin(a) * r, a: a + Math.PI, v: 46, k: 'hex', d: 0, r: 3, life: 99 }); } V.y = C.y + 34; },
+    draw(t, f) { if (f === 0 || f === 48) CUES.push([NOW, 'heart']); this.e.tm = 99; adv(t < .7 ? .8 : .22); P.ang = -Math.PI / 2; draw(); shoot(1.25 + t * t * .25, 540, 1000, 0, 250); vign(.8, '60,4,50'); word('SONUNU', 270, 260, t + .02); word('SEN YAZ', 490, 300, t - .4, { c: '#ffc95a', sh: t > .9 ? 5 : 0 }); lifebar(.03); flash(.7 - t * 7); } },
   /* 7. kapanış */
-  { len: 3.6, init() { seedR(61); S = fresh(); embers(); },
+  { len: 3.2, init() { seedR(61); S = fresh(); S.staff = 'hiclik'; embers(); },
     draw(t, f) {
-      if (f === 18) CUES.push([NOW, 'hit']); if (t < .3) { O.fillStyle = '#0a0410'; O.fillRect(0, 0, 1080, 1920); return; } t -= .3;
-      scene.draw(t + 2); shoot(1.14 - .06 * ease(t / .5) + t * .012, 540, 1100); word('KÜL', 300, 270, t); word('BÜYÜCÜSÜ', 510, 270, t - .1, { c: '#ffc95a' });
-      const q = ease((t - .55) / .2); if (q > 0) { const p = 1 + .035 * Math.max(0, Math.sin(t * TAU)); O.save(); O.translate(540, 1480 + (1 - q) * 500); O.scale(p, p); for (const [w, h, c] of [[372, 96, '#160a1a'], [360, 84, '#ffb27a'], [348, 72, '#f0762c']]) { O.fillStyle = c; O.fillRect(-w, -h, w * 2, h * 2); } O.font = '132px Pix'; O.textAlign = 'center'; O.textBaseline = 'middle'; O.fillStyle = '#2a0f12'; O.fillText('HEMEN OYNA', 0, 4); O.restore(); }
-      word('emos1616.github.io/kul-buyucusu', 1650, 74, t - .8); flash(1 - t * 5);
+      if (f === 0) CUES.push([NOW, 'hit']); scene.draw(t + 2); shoot(1.2 - .12 * ease(t / .4) + t * .012, 540, 1100); word('KÜL', 300, 270, t + .02); word('BÜYÜCÜSÜ', 510, 270, t - .2, { c: '#ffc95a' });
+      const q = ease((t - .4) / .16); if (q > 0) { const p = 1 + .05 * Math.max(0, 1 - (t % .4) * 5); O.save(); O.translate(540, 1420 + (1 - q) * 500); O.scale(p, p); for (const [w, h, c] of [[372, 96, '#160a1a'], [360, 84, '#ffb27a'], [348, 72, '#f0762c']]) { O.fillStyle = c; O.fillRect(-w, -h, w * 2, h * 2); } O.font = '132px Pix'; O.textAlign = 'center'; O.textBaseline = 'middle'; O.fillStyle = '#2a0f12'; O.fillText('HEMEN OYNA', 0, 4); O.restore(); }
+      word('ÜCRETSİZ, İNDİRMEDEN', 1580, 92, t - .6, { c: '#ffc95a' }); word('emos1616.github.io/kul-buyucusu', 1680, 74, t - .8); flash(1 - t * 6);
     } }
 ];
 let TOTAL = 0; for (const s of FILM) { s.at = +TOTAL.toFixed(3); TOTAL += s.len; }
@@ -97,15 +116,22 @@ async function sound(cues) {
   const lim = off.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 8; lim.connect(off.destination); const fx = off.createGain(), mu = off.createGain(); fx.gain.value = .34; mu.gain.value = .3; fx.connect(lim); mu.connect(lim);
   const nb = off.createBuffer(1, sr, sr), d = nb.getChannelData(0), r = rng(3); for (let i = 0; i < sr; i++) d[i] = r() * 2 - 1; Object.assign(SND, { ac: wrap, sfx: fx, mus: mu, nb, last: {} }); S = fresh();
   const T = (a, b, t, ty, v, at, o = fx) => SND.tone(a, b, t, ty, v, at, o), N = (t, a, b, v, at, o = fx) => SND.noise(t, a, b, v, at, o), f = m => 440 * 2 ** ((m - 69) / 12), last = {};
-  for (const [t, k] of cues.sort((a, b) => a[0] - b[0])) { ct = t; if (k === 'heart') { T(75, 38, .16, 'sine', 2.6, t); T(68, 34, .2, 'sine', 2, t + .2); } else if (k === 'fall') { T(1500, 160, 1, 'sawtooth', .22, t); N(.95, 500, 6000, .5, t); } else if (k === 'hit') { T(120, 28, .9, 'sine', 2, t); N(.7, 5000, 80, 1, t); } else if (k.startsWith('lv')) T(f(60 + +k.slice(2) * .8), f(61 + +k.slice(2) * .8), .12, 'square', .5, t); else { if (t - (last[k] ?? -1) < .06) continue; last[k] = t; SND_PLAY.call(SND, k); } }
-  ct = 0; for (const t of [3, 4]) { T(110, 26, 1.3, 'sine', 2.6, t); N(.6, 6000, 60, 1.3, t); }
-  T(55, 58, 2, 'sawtooth', .28, 0, mu); T(55.6, 110, 3, 'sawtooth', .25, 0, mu); N(.4, 9000, 200, .7, 0);
-  const prog = [45, 41, 48, 43], arp = [0, 7, 12, 15, 12, 7, 19, 15];
-  const bar = (t0, t1, v = 0) => { for (let i = 0, t = t0; t < t1 - .01; i++, t = t0 + i * .125) { const b = prog[Math.floor((t - 4) / 2) % 4], mi = b === 45 ? 3 : 4, q = arp[(i + v) % 8], n = b + 24 + (q === 15 ? 12 + mi : q); if (i % 4 === 0) T(160, 36, .2, 'sine', 2.2, t, mu); if (i % 8 === 4) { N(.2, 5000, 700, 1.1, t, mu); T(220, 120, .1, 'triangle', .8, t, mu); } if (i % 2) N(.04, 11000, 7000, .5, t, mu); if (i % 4) T(f(b), f(b), .12, 'sawtooth', .6, t, mu); T(f(n), f(n), .13, 'square', .28, t, mu); if (i % 16 === 0) for (const z of [12, 12 + mi, 19]) T(f(b + z), f(b + z), 1.9, 'sawtooth', .13, t, mu); } };
-  bar(4, 12); bar(13, 19.5, 3);
-  for (const [t, n] of [[4, 69], [4.5, 72], [5, 76], [5.5, 74], [6, 72], [6.75, 69], [7, 72], [7.5, 77], [8, 76], [8.75, 74], [9, 72], [9.5, 67], [10, 74], [10.75, 71], [11, 74], [11.5, 79], [13.1, 76], [13.6, 79], [14, 81], [14.5, 84], [15, 81], [15.75, 76], [16, 72], [16.5, 77], [17, 76], [17.5, 72], [18, 74], [18.5, 79], [19, 77]]) T(f(n), f(n), .4, 'square', .42, t, mu);
-  T(200, 40, 1, 'sawtooth', .7, 12.1); T(40, 180, 2.3, 'sawtooth', .5, 19.5, mu); for (let i = 0; i < 18; i++) N(.05, 7000, 3000, .25 + i * .05, 19.5 + 2.3 * (1 - (1 - i / 18) ** 1.6), mu); for (let i = 0; i < 4; i++) N(.6, 400 + i * 900, 1500 + i * 2200, .35 + i * .1, 19.5 + i * .57, mu);
-  const E = 22.2; for (const n of [45, 57, 60, 64, 69]) T(f(n), f(n), 3, 'sawtooth', .3, E, mu); [69, 72, 76, 81, 84].forEach((n, i) => T(f(n), f(n), .6, 'square', .4, E + i * .125, mu)); for (let i = 0; i < 5; i++) T(140, 36, .22, 'sine', 1.6, E + i * .5, mu);
+  const riff = [[69, 0, 69, 72, 0, 74, 0, 76, 0, 76, 0, 74, 72, 74, 0, 0], [79, 0, 76, 74, 0, 72, 0, 74, 0, 72, 0, 69, 67, 69, 0, 0]], prog = [45, 41, 48, 43], up = [69, 72, 74, 76, 79, 81, 84, 86, 88, 91, 93];
+  for (const [t, k] of cues.sort((a, b) => a[0] - b[0])) {
+    ct = t; if (k === 'heart') { T(75, 38, .16, 'sine', 2.8, t); T(68, 34, .2, 'sine', 2.2, t + .2); } else if (k === 'hit' || k === 'vur1' || k === 'vur2') { T(k === 'vur1' ? 170 : 120, 28, .8, 'sine', 2.4, t); N(.5, 6000, 80, 1.1, t); if (k === 'vur1') { T(f(81), f(81), .25, 'square', .4, t); T(f(88), f(88), .3, 'square', .3, t + .1); } else if (k === 'vur2') for (const n of [33, 34, 39]) T(f(n), f(n - 1), .75, 'sawtooth', .8, t); }
+    else if (k.startsWith('tik')) T(f(57 + +k.slice(3)), f(57 + +k.slice(3)), .07, 'square', .45, t); else if (k.startsWith('no')) { const n = up[+k.slice(2)]; if (n === undefined) continue; T(f(n), f(n), .16, 'square', .7, t); T(f(n + 7), f(n + 7), .16, 'square', .35, t); }
+    else if (k === 'dur') { T(400, 24, 1.1, 'sawtooth', .9, t); N(.8, 4000, 60, .8, t); } else { const g = { hit: .12, bolt: .12, crit: .15, kill: .2 }[k] || .07; if (t - (last[k] ?? -1) < g) continue; last[k] = t; SND_PLAY.call(SND, k); }
+  }
+  /* 16 adım = 1,6 sn. Aynı melodi her bölümde döner, akılda kalan bu */
+  const st = .1, drum = (t, i) => { if (i % 4 === 0) T(165, 36, .17, 'sine', 2.3, t, mu); if (i % 8 === 4) { N(.16, 5500, 800, 1.2, t, mu); T(230, 120, .09, 'triangle', .8, t, mu); } if (i % 4 === 2) N(.05, 11000, 7000, .75, t, mu); else if (i % 2) N(.025, 11000, 8000, .3, t, mu); };
+  const lead = (n, t, v, oct = 0) => { if (!n) return; n += oct; T(f(n), f(n), .15, 'square', v, t, mu); T(f(n) * 1.006, f(n) * 1.006, .15, 'sawtooth', v * .5, t, mu); };
+  const bar = (t0, bars, o = {}) => { for (let i = 0; i < bars * 16; i++) { const t = t0 + i * st, m = i >> 4, s = i % 16, b = prog[m % 4]; ct = 0; if (!o.nodrum) drum(t, i); if (!o.nobass) T(f(s % 4 === 2 ? b + 12 : b), f(s % 4 === 2 ? b + 12 : b), .09, 'sawtooth', s % 4 ? .75 : .4, t, mu); lead(riff[m % 2][s], t, o.v || .5, o.oct || 0); if (o.harm && riff[m % 2][s]) T(f(riff[m % 2][s] - 5), f(riff[m % 2][s] - 5), .13, 'square', .2, t, mu); if (s === 0) for (const z of [12, 19, 24]) T(f(b + z), f(b + z), 1.5, 'sawtooth', .11, t, mu); } };
+  ct = 0; T(55, 55, 1.6, 'sawtooth', .35, 0, mu); bar(1.6, 1, { nodrum: 1, nobass: 1, v: .4 }); for (let i = 0; i < 16; i++) N(.05, 7000, 2500, .2 + i * .06, 1.6 + i * .1, mu); T(60, 480, 1.6, 'sawtooth', .3, 1.6, mu);
+  bar(3.2, 5); T(120, 960, .8, 'sawtooth', .25, 10.4, mu);
+  T(41, 40, 1.6, 'sine', 1.4, 11.2, mu); T(1760, 1760, 1.5, 'sine', .05, 11.3, mu); N(.5, 300, 9000, .9, 12.3, mu);
+  T(110, 26, 1.1, 'sine', 2.4, 12.8); bar(12.8, 2, { oct: 12, v: .5, harm: 1 });
+  T(38, 36, 1.6, 'sine', 1.4, 16, mu); [69, 0, 69, 72, 0, 74, 0, 76].forEach((n, i) => lead(n, 16 + i * .2, .22)); T(60, 900, .8, 'sawtooth', .35, 16.8, mu); N(.8, 400, 9000, .7, 16.8, mu);
+  bar(17.6, 1, { harm: 1, v: 1 }); for (let i = 0; i < 7; i++) T(165, 36, .2, 'sine', 1.8, 17.6 + i * .4); [[69, 0], [69, .2], [72, .3], [74, .5], [76, .7], [81, .8]].forEach(([n, d]) => lead(n, 19.2 + d, 1)); for (const n of [45, 57, 64, 69, 73]) T(f(n), f(n), 1.3, 'sawtooth', .5, 20, mu); for (const d of [0, .4, .8]) T(165, 34, .22, 'sine', 2, 19.2 + d, mu);
   const b = await off.startRendering(), L = b.getChannelData(0), Q = b.getChannelData(1), o = new Int16Array(L.length * 2); let pk = 0; for (let i = 0; i < L.length; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(Q[i])); for (let i = 0; i < L.length; i++) { const g = clamp((L.length - i) / sr / .25, 0, 1) * .9 / pk * 32767; o[i * 2] = L[i] * g; o[i * 2 + 1] = Q[i] * g; }
   const u = new Uint8Array(o.buffer); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s);
 }
