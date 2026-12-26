@@ -8,9 +8,9 @@ const UI = {
   title() { G.on = false; $('#play span').textContent = Object.keys(S.stars).length || S.lv > 1 ? 'Devam et' : 'Oyuna başla'; $('#tRank').hidden = !API; this.show('title'); },
   open(l) { return l === 0 || !!S.stars[l - 1]; },
   map(sel) {
-    G.on = false; SND.boss = false; if (sel === undefined) { sel = LEVELS.findIndex((l, i) => this.open(i) && !S.stars[i]); if (sel < 0) sel = 14; } this.lvSel = sel;
+    G.on = false; SND.boss = false; if (sel === undefined) { sel = LEVELS.findIndex((l, i) => this.open(i) && !S.stars[i]); if (sel < 0) sel = LAST; } this.lvSel = sel;
     $('#mLv').textContent = 'Seviye ' + S.lv; $('#mXp').style.width = S.lv >= MAXLV ? '100%' : S.xp / xpNeed(S.lv) * 100 + '%'; const b = $('#toSk'); b.classList.toggle('glow', S.pts > 0); b.innerHTML = `${img('star')}<span>Yetenekler${S.pts ? ` (${S.pts})` : ''}</span>`;
-    $('#acts').innerHTML = ACTS.map((a, i) => `<section class="act" style="--m:${THEME[i].map};background-image:linear-gradient(rgba(22,11,28,.35),rgba(22,11,28,.62)),url(${this.actBg(i)})"><h3>${a.n}</h3><p>${a.d}</p><div class="nodes">${[0, 1, 2, 3, 4].map(j => { const n = i * 5 + j, o = this.open(n), s = S.stars[n] || 0, L = LEVELS[n]; return `<button class="node ${o ? '' : 'shut'} ${n === sel ? 'on' : ''} ${L.boss ? 'bossn' : ''}" data-l="${n}" aria-label="Bölüm ${n + 1}: ${L.n}${o ? '' : ', kilitli'}">${o ? L.boss ? `<img src="${face(L.boss)}" alt="">` : n + 1 : img('lock')}<i>${[1, 2, 3].map(q => `<b class="${q <= s ? 'f' : ''}"></b>`).join('')}</i></button>`; }).join('')}</div></section>`).join('');
+    $('#acts').innerHTML = ACTS.map((a, i) => `<section class="act" style="--m:${THEME[i].map};${this.open(i * 5) ? `background-image:linear-gradient(rgba(22,11,28,.35),rgba(22,11,28,.62)),url(${this.actBg(i)})` : ''}"><h3>${a.n}</h3><p>${a.d}</p><div class="nodes">${[0, 1, 2, 3, 4].map(j => { const n = i * 5 + j, o = this.open(n), s = S.stars[n] || 0, L = LEVELS[n]; return `<button class="node ${o ? '' : 'shut'} ${n === sel ? 'on' : ''} ${L.boss ? 'bossn' : ''}" data-l="${n}" aria-label="Bölüm ${n + 1}: ${L.n}${o ? '' : ', kilitli'}">${o ? L.boss ? `<img src="${face(L.boss)}" alt="">` : n + 1 : img('lock')}<i>${[1, 2, 3].map(q => `<b class="${q <= s ? 'f' : ''}"></b>`).join('')}</i></button>`; }).join('')}</div></section>`).join('');
     this.lvInfo(); this.show('map'); $('.node.on')?.scrollIntoView({ block: 'center' });
   },
   actBg(i) { return (this.bgs ||= [])[i] ||= genRoom(i, 40 + i, false).img.toDataURL(); },
@@ -46,8 +46,8 @@ const UI = {
   result(win, st, first, staff) {
     $('#rT').textContent = win ? 'Zafer' : 'Düştün'; $('#rS').innerHTML = win ? [1, 2, 3].map(i => `<img class="${i <= st ? '' : 'off'}" src="${icon('star')}" alt="">`).join('') : img('skull'); $('#rS').ariaLabel = win ? st + ' yıldız' : '';
     const m = Math.floor(run.t / 60), s = String(Math.floor(run.t % 60)).padStart(2, '0'); $('#rD').innerHTML = [['Öldürülen', run.kills], ['Süre', `${m}:${s}`], ['Tecrübe', Math.round(run.xp)], ['Seviye', run.lv0 < S.lv ? `${run.lv0} ’den ${S.lv}` : S.lv], ...(win ? [[run.best ? 'Yeni rekor' : 'Skor', fmt(run.score)], ['Toplam skor', fmt(total())]] : [])].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
-    $('#rN').textContent = staff ? `Yeni asa: ${STAVES[staff].n}. Yetenekler ekranından kuşanabilirsin.` : win && run.ch === 14 && first ? 'Kül Lordu yenildi. Üç yıldız için bölümlere geri dönebilirsin.' : !win ? 'Kazandığın tecrübe sende kaldı. Yeteneklerini güçlendirip yeniden dene.' : st < 3 ? 'Az hasar al ve hızlı bitir: üç yıldız senin.' : 'Kusursuz bir geçişti.';
-    $('#next').textContent = win && run.ch < 14 ? 'Sonraki bölüm' : 'Yeniden oyna'; $('#rSk').innerHTML = `${img('star')}<span>Yetenekler${S.pts ? ` (${S.pts})` : ''}</span>`; $('#rSk').classList.toggle('glow', S.pts > 0); this.show('result');
+    $('#rN').textContent = staff && run.ch !== LAST ? `Yeni asa: ${STAVES[staff].n}. Yetenekler ekranından kuşanabilirsin.` : win && run.ch === LAST ? 'Hiçliğin Efendisi yenildi, dünya kurtuldu. Şimdi hedef: her bölümde üç yıldız.' : !win ? 'Kazandığın tecrübe sende kaldı. Yeteneklerini güçlendirip yeniden dene.' : st < 3 ? 'Az hasar al ve hızlı bitir: üç yıldız senin.' : 'Kusursuz bir geçişti.';
+    $('#next').textContent = win && run.ch < LAST ? 'Sonraki bölüm' : 'Yeniden oyna'; $('#rSk').innerHTML = `${img('star')}<span>Yetenekler${S.pts ? ` (${S.pts})` : ''}</span>`; $('#rSk').classList.toggle('glow', S.pts > 0); this.show('result');
   },
   pause() { if (!G.on || G.paused) return; this.show('pause'); }
 };
@@ -67,7 +67,7 @@ document.addEventListener('click', e => {
     case 'up': { const o = UI.tab === 'sk' ? S.sk : S.pa, k = UI.sel; S.pts--; o[k] = (o[k] || 0) + 1; if (UI.tab === 'sk' && o[k] === 1) { const i = S.slots.indexOf(null); if (i >= 0) S.slots[i] = k; } save(); SND.play('up'); return UI.draw(); }
     case 'wield': S.staff = UI.sel; save(); return UI.draw();
     case 'respec': if (b.dataset.ok) { S.pts += Object.values(S.sk).reduce((a, c) => a + c, 0) - 1 + Object.values(S.pa).reduce((a, c) => a + c, 0); S.sk = { fire: 1 }; S.pa = {}; S.slots = ['fire', null, null, null]; save(); delete b.dataset.ok; b.textContent = 'Puanları sıfırla'; UI.draw(); } else { b.dataset.ok = 1; b.textContent = 'Emin misin?'; setTimeout(() => { delete b.dataset.ok; b.textContent = 'Puanları sıfırla'; }, 2500); } return;
-    case 'pauseB': return UI.pause(); case 'cont': return UI.show(null); case 'quit': case 'rMap': return UI.map(run ? Math.min(14, run.ch + (S.stars[run.ch] && b.id === 'rMap' ? 1 : 0)) : undefined);
+    case 'pauseB': return UI.pause(); case 'cont': return UI.show(null); case 'quit': case 'rMap': return UI.map(run ? Math.min(LAST, run.ch + (S.stars[run.ch] && b.id === 'rMap' ? 1 : 0)) : undefined);
     case 'next': return startLevel($('#next').textContent === 'Sonraki bölüm' ? run.ch + 1 : run.ch);
   }
 });

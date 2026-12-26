@@ -37,7 +37,7 @@ const SND = {
   seq() {
     const a = this.ac; if (a.state !== 'running' || !S.set.mus) { this.next = a.currentTime + .1; return; }
     if (this.next < a.currentTime - .5) this.next = a.currentTime + .05;
-    const roots = [[45, 45, 41, 43], [43, 46, 41, 38], [40, 41, 40, 38]][this.act], sc = [[0, 3, 7, 10, 12, 15], [0, 2, 7, 9, 12, 14], [0, 1, 7, 8, 12, 13]][this.act], live = G.on && !G.paused, spb = this.boss ? .125 : live ? .155 : .2;
+    const roots = [[45, 45, 41, 43], [43, 46, 41, 38], [40, 41, 40, 38], [45, 40, 41, 40], [40, 41, 43, 41], [38, 45, 43, 41], [42, 42, 38, 45], [39, 39, 42, 37], [43, 38, 43, 45], [38, 46, 43, 45], [40, 48, 43, 47], [36, 37, 36, 42]][this.act], sc = [[0, 3, 7, 10, 12, 15], [0, 2, 7, 9, 12, 14], [0, 1, 7, 8, 12, 13], [0, 2, 3, 7, 14, 15], [0, 1, 4, 5, 7, 13], [0, 2, 5, 7, 9, 12], [0, 4, 7, 11, 12, 16], [0, 1, 3, 6, 10, 12], [0, 4, 7, 9, 12, 16], [0, 2, 3, 7, 8, 11], [0, 2, 3, 7, 10, 14], [0, 1, 6, 7, 11, 13]][this.act], live = G.on && !G.paused, spb = this.boss ? .125 : live ? .155 : .2;
     while (this.next < a.currentTime + .2) {
       const i = this.step++, bar = Math.floor(i / 16), root = roots[bar % 4], f = m => 440 * 2 ** ((m - 69) / 12), t = this.next, st = i % 16, M = this.mus;
       if (live ? st % 4 === 0 || (this.boss && st % 2 === 0) || st === 14 : st === 0) this.tone(f(root), f(root), live ? .22 : 1.6, 'triangle', .9, t, M);

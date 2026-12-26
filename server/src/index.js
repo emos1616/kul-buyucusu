@@ -1,5 +1,5 @@
 /* Kül Büyücüsü sıralaması. Kişisel bilgi tutulmaz: yalnızca takma ad, skor, seviye ve tarih.
-   POST /skor  {k: gizli anahtar, n: ad, s: [15 bölüm skoru], l: seviye}  → kendi sıran
+   POST /skor  {k: gizli anahtar, n: ad, s: [60 bölüm skoru], l: seviye}  → kendi sıran
    GET  /liste → ilk 100
    POST /sil   {id} + "x-admin" başlığı → uygunsuz kaydı siler (ADMIN gizli değişkeni tanımlıysa) */
 import { DurableObject } from 'cloudflare:workers';
@@ -24,9 +24,9 @@ export class Tablo extends DurableObject {
   }
   async skor(d, ip) {
     if (!this.sinir('s', ip, 40, 60e3)) return [{ hata: 'Çok sık denedin, biraz bekle.' }, 429];
-    if (typeof d?.k !== 'string' || !/^[0-9a-f]{32}$/.test(d.k) || !Array.isArray(d.s) || d.s.length !== 15) return [{ hata: 'Geçersiz istek' }, 400];
-    let puan = 0; for (let i = 0; i < 15; i++) { const v = d.s[i]; if (!Number.isInteger(v) || v < 0 || v > tavan(i) || (v && i && !d.s[i - 1])) return [{ hata: 'Geçersiz skor' }, 400]; puan += v; }
-    const ad = temizAd(d.n), sv = Math.min(30, Math.max(1, Math.trunc(+d.l) || 1)); if (ad.length < 2) return [{ hata: 'Ad en az 2 harf olmalı.' }, 400]; if (KABA.test(sade(ad))) return [{ hata: 'Bu ad kullanılamaz.' }, 400];
+    if (typeof d?.k !== 'string' || !/^[0-9a-f]{32}$/.test(d.k) || !Array.isArray(d.s) || d.s.length < 15 || d.s.length > 60) return [{ hata: 'Geçersiz istek' }, 400];
+    let puan = 0; for (let i = 0; i < d.s.length; i++) { const v = d.s[i]; if (!Number.isInteger(v) || v < 0 || v > tavan(i) || (v && i && !d.s[i - 1])) return [{ hata: 'Geçersiz skor' }, 400]; puan += v; }
+    const ad = temizAd(d.n), sv = Math.min(60, Math.max(1, Math.trunc(+d.l) || 1)); if (ad.length < 2) return [{ hata: 'Ad en az 2 harf olmalı.' }, 400]; if (KABA.test(sade(ad))) return [{ hata: 'Bu ad kullanılamaz.' }, 400];
     const a = await ozet(d.k), t = Date.now(); let r = this.sql.exec('SELECT * FROM oyuncu WHERE anahtar = ?', a).toArray()[0];
     if (r) this.sql.exec('UPDATE oyuncu SET ad = ?, seviye = ?, zaman = CASE WHEN ? > puan THEN ? ELSE zaman END, puan = MAX(puan, ?) WHERE anahtar = ?', ad, sv, puan, t, puan, a);
     else { if (!puan) return [{ hata: 'Önce bir bölüm geç.' }, 400]; if (!this.sinir('y', ip, 20, 36e5)) return [{ hata: 'Çok sık denedin, biraz bekle.' }, 429]; this.sql.exec('INSERT INTO oyuncu VALUES (?, ?, ?, ?, ?, ?)', a, crypto.randomUUID().slice(0, 13), ad, puan, sv, t); }

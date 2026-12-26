@@ -36,7 +36,7 @@ function draw() {
   for (const e of G.foes) sh(e.x, e.y, e.r); if (P.hp > 0) sh(P.x, P.y, 8); for (const p of rm0.pillars) sh(p.x, p.y, 9);
   /* derinlik sıralı çizim */
   const L = []; for (const p of rm0.pillars) L.push([p.y, () => X.drawImage(PROPS.pillar[act], p.x - 10, p.y - 35)]);
-  for (const o of rm0.torches) L.push([o.y - 20, () => { if (act !== 1) X.drawImage(PROPS.torch[Math.floor(t * 9 + o.x) % 3], o.x - 4, o.y - 11); else D(disc(3, 0x7fffd0, 's'), o.x, o.y - 2); }]);
+  for (const o of rm0.torches) L.push([o.y - 20, () => { if (act !== 1 && !T.orb) X.drawImage(PROPS.torch[Math.floor(t * 9 + o.x) % 3], o.x - 4, o.y - 11); else D(disc(3, T.orb || 0x7fffd0, 's'), o.x, o.y - 2); }]);
   for (const e of G.foes) if (see(e.x, e.y, 50)) L.push([e.y, () => {
     const s = SPR[e.k], fr = e.st === 'wind' ? 4 : e.st === 'act' || e.st === 'do' ? 5 : e.k === 'bat' ? [0, 1, 2, 3][Math.floor(e.w) % 4 & 3] : Math.floor(e.w) & 3, f = s.f[fr], d = e.dir < 0 ? 1 : 0, c = e.fl > 0 ? f[2 + d] : e.fz > 0 && !e.D.boss ? f[4 + d] : f[d];
     let x = Math.round(e.x - s.w / 2), y = Math.round(e.y - s.h + 3 - (e.fly ? 7 + Math.sin(t * 5 + e.xp) * 2 : 0)), w = s.w, h = s.h; if (e.mini) { w = Math.round(w * .65); h = Math.round(h * .65); x = Math.round(e.x - w / 2); y = Math.round(e.y - h + 2); }
@@ -50,6 +50,7 @@ function draw() {
     const sx = Math.round(P.x - 22 + P.dir * 8 + (idle ? 0 : Math.cos(a) * 5)), sy = Math.round(P.y - 33 + (idle ? (P.mv ? Math.floor(P.w) % 2 : 0) : Math.sin(a) * 4)), back = Math.sin(a) < -.3 && !idle; if (P.inv > 0 && P.fl <= 0 && Math.floor(t * 20) % 2 && G.state === 'fight' && P.dcdT < P.dcd - .28) X.globalAlpha = .55;
     if (back) X.drawImage(st, sx, sy); X.drawImage(f[P.fl > 0 ? 2 + d : d], Math.round(P.x - 13), Math.round(P.y - 28)); if (!back) X.drawImage(st, sx, sy); X.globalAlpha = 1; P.tx = sx + 22 + Math.cos(a) * 14; P.ty = sy + 22 + Math.sin(a) * 14;
   }]);
+  for (const z of G.zones) if (z.k === 'clone') L.push([z.y, () => { const d = Math.cos(z.a) < 0 ? 1 : 0, f = SPR.mage.f[z.tick > .2 ? 5 : 0], a = Math.cos(z.a) < 0 ? 24 + 6 : 26; X.globalAlpha = Math.min(1, (z.T - z.t) * 2) * .8; X.drawImage(f[d], Math.round(z.x - 13), Math.round(z.y - 28)); X.globalAlpha *= .5; X.drawImage(f[4 + d], Math.round(z.x - 13), Math.round(z.y - 28)); X.globalAlpha = 1; X.drawImage(STAFF[S.staff][((Math.round(z.a / TAU * 32) % 32) + 32) % 32], Math.round(z.x - 22 + (d ? -8 : 8)), Math.round(z.y - 33)); }]);
   if (G.state === 'open') L.push([rm0.po.y, () => X.drawImage(PROPS.portal[Math.floor(t * 8) % 4], rm0.po.x - 18, rm0.po.y - 38)]);
   L.sort((a, b) => a[0] - b[0]); for (const l of L) l[1]();
   X.restore();
@@ -58,20 +59,24 @@ function draw() {
   const li = (x, y, r, c, a = 1) => { if (!see(x, y, r)) return; LX.globalAlpha = a; LX.drawImage(light(r, c), Math.round(x - cx - r), Math.round(y - cy - r)); };
   for (const l of rm0.lamps) li(l.x, l.y, l.r, l.c, l.f ? .75 + Math.sin(t * 9 + l.x) * .08 : .55);
   if (P.hp > 0) li(P.x, P.y - 10, 100, 0xd8c8e8, .85); if (G.state === 'open') li(rm0.po.x, rm0.po.y - 16, 72, 0x6fb4ff);
-  for (const s of G.shots) li(s.x, s.y - 8, s.big ? 48 : 24, s.p ? s.c : 0xff5a6a, .7); for (const z of G.zones) if (z.k === 'ring' || z.k === 'pool' || z.k === 'vortex' || z.k === 'meteor') li(z.x, z.y, clamp(Math.round(z.r * 1.5 / 8) * 8, 16, 120), z.c, z.k === 'ring' ? 1 - z.t / z.T : .7); else if (z.k === 'zap' && z.t > 0) li(z.x2, z.y2, 48, 0xffe98a, .8);
+  for (const s of G.shots) li(s.x, s.y - 8, s.big ? 48 : 24, s.p ? s.c : 0xff5a6a, .7); for (const z of G.zones) if (z.k === 'ring' || z.k === 'pool' || z.k === 'vortex' || z.k === 'meteor' || z.k === 'storm' || z.k === 'clone' || z.k === 'spike') li(z.x, z.y, clamp(Math.round(z.r * 1.5 / 8) * 8, 16, 120), z.c, z.k === 'ring' ? 1 - z.t / z.T : .7); else if (z.k === 'zap' && z.t > 0) li(z.x2, z.y2, 48, 0xffe98a, .8);
   for (const e of G.foes) li(e.x, e.y - 8, 36, 0xa898a8, .6);
   if (G.bossE && !G.bossE.dead) li(G.bossE.x, G.bossE.y - 20, 80, 0xff8a7a, .6);
   X.globalCompositeOperation = 'multiply'; X.drawImage(LC, 0, 0); X.globalCompositeOperation = 'source-over';
   /* kendi ışığı olanlar */
   X.save(); X.translate(-cx, -cy);
   X.globalCompositeOperation = 'lighter'; const gl = (x, y, r, c, a) => { X.globalAlpha = a; X.drawImage(light(r, c), Math.round(x - r), Math.round(y - r)); };
-  if (act !== 1) for (const o of rm0.torches) if (see(o.x, o.y, 30)) gl(o.x, o.y - 6, 20, T.lamp, .5); if (P.hp > 0 && P.tx) gl(P.tx, P.ty, 12, STAFFCOL[S.staff][1], .6); X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1;
+  if (act !== 1 && !T.orb) for (const o of rm0.torches) if (see(o.x, o.y, 30)) gl(o.x, o.y - 6, 20, T.lamp, .5); if (P.hp > 0 && P.tx) gl(P.tx, P.ty, 12, STAFFCOL[S.staff][1], .6); X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1;
   for (const z of G.zones) {
     const u = clamp(z.t / z.T, 0, 1); if (z.t < 0) continue;
     if (z.k === 'ring') { X.globalAlpha = 1 - u; D(disc(z.r * (.3 + .7 * Math.sqrt(u)), z.c, 'O'), z.x, z.y); D(disc(z.r * (.2 + .6 * Math.sqrt(u)), 0xfff6e4, 'o'), z.x, z.y); if (u < .3) { X.globalAlpha = .7; D(disc(z.r * .6, 0xfff0c0, 's'), z.x, z.y); } }
     else if (z.k === 'ghost') { X.globalAlpha = (1 - u) * .5; X.drawImage(z.f, Math.round(z.x - 13), Math.round(z.y - 28)); }
     else if (z.k === 'slash') { X.fillStyle = '#fff6e4'; X.globalAlpha = 1 - u; for (let i = -6; i <= 6; i++) { const a = z.a + i * .16; X.fillRect(Math.round(z.x + Math.cos(a) * z.r * .7), Math.round(z.y + Math.sin(a) * z.r * .7), 2, 2); } }
     else if (z.k === 'zap') { let x = z.x, y = z.y; const n = 5; for (let i = 1; i <= n; i++) { const q = i / n, nx = z.x + (z.x2 - z.x) * q + (i < n ? rnd(-7, 7) : 0), ny = z.y + (z.y2 - z.y) * q + (i < n ? rnd(-7, 7) : 0); X.fillStyle = '#e0a020'; pline(x, y, nx, ny, 3); X.fillStyle = '#fffbe0'; pline(x, y, nx, ny, 1); x = nx; y = ny; } }
+    else if (z.k === 'lance') { X.save(); X.translate(z.x, z.y - 6); X.rotate(z.a); X.globalAlpha = 1 - u; X.fillStyle = hx(z.c); X.fillRect(0, -9 * (1 - u), z.L, 18 * (1 - u)); X.fillStyle = '#fff'; X.fillRect(0, -4 * (1 - u), z.L, 8 * (1 - u)); X.restore(); }
+    else if (z.k === 'storm') { const a = Math.min(1, z.t * 3, (z.T - z.t) * 2); for (const [i, j, r, c] of [[-20, 2, 13, 0x4b5680], [18, 3, 14, 0x4b5680], [0, -3, 17, 0x4b5680], [-16, -2, 10, 0x7f8cbc], [2, -7, 12, 0x9fb0d8], [17, -1, 9, 0x7f8cbc]]) { X.globalAlpha = a * .92; D(disc(r, c, 's'), z.x + i + Math.sin(t * 2 + i) * 2, z.y - 84 + j); } X.globalAlpha = a * .45; D(disc(z.r, z.c, 'o'), z.x, z.y); }
+    else if (z.k === 'spike') { const h = Math.round(24 * Math.min(1, u * 6) * Math.min(1, (1 - u) * 4)); if (h > 1) for (const [i, w, k, c] of [[-6, 3, .6, 0x6fd0ff], [6, 3, .7, 0xb98cff], [0, 4, 1, 0xf08ad8]]) { const q = Math.round(h * k), x = Math.round(z.x + i), y = Math.round(z.y + 3); for (let j = 0; j < q; j++) { const ww = Math.max(1, Math.round(w * 2 * (1 - j / q))); X.fillStyle = '#2a1238'; X.fillRect(x - (ww >> 1) - 1, y - j, ww + 2, 1); X.fillStyle = hx(c); X.fillRect(x - (ww >> 1), y - j, ww, 1); X.fillStyle = '#fff'; if (j > q * .3) X.fillRect(x - (ww >> 1), y - j, 1, 1); } } }
+    else if (z.lob) { const x = z.sx + (z.x - z.sx) * u, y = z.sy + (z.y - z.sy) * u - Math.sin(u * Math.PI) * 46; D(disc(5, 0x140b18, 's'), x, y); D(disc(4, z.c === 0xff4a3a ? 0x4a4458 : 0xb6ff5a, 's'), x, y); X.fillStyle = z.c === 0xff4a3a ? '#ffb03a' : '#fff'; X.fillRect(Math.round(x) - 1, Math.round(y) - 3, 2, 2); }
     else if (z.k === 'vortex') { D(disc(11, 0xb98cff, 's'), z.x, z.y - 4); D(disc(8 + Math.sin(t * 12), 0x140820, 's'), z.x, z.y - 4); }
     else if ((z.k === 'meteor' || z.rock) && u > .35) { const q = (1 - u) / .65, mx = z.x + (z.rock ? 20 : 90) * q, my = z.y - 170 * q; if (z.rock) D(disc(6, 0xff7a2a, 's'), mx, my); else { X.drawImage(PROPS.rock, Math.round(mx - 15), Math.round(my - 15)); if (!G.paused) burst(mx + 6, my - 10, 2, [0xff7a2a, 0xffc04a], 30); } }
     X.globalAlpha = 1;
@@ -80,7 +85,7 @@ function draw() {
     const x = Math.round(s.x), y = Math.round(s.y - 8), sp = Math.hypot(s.vx, s.vy) || 1, ux = s.vx / sp, uy = s.vy / sp;
     if (!s.p) { X.fillStyle = '#8a1030'; X.fillRect(x - 4, y - 3, 8, 6); X.fillRect(x - 3, y - 4, 6, 8); X.fillStyle = '#ff4a6a'; X.fillRect(x - 3, y - 2, 6, 4); X.fillRect(x - 2, y - 3, 4, 6); X.fillStyle = '#fff0e0'; X.fillRect(x - 1, y - 1, 2, 2); if (s.k === 'arrow') { X.fillStyle = '#e8dcc4'; pline(x, y, x - ux * 9, y - uy * 9, 1); } }
     else if (s.big) { D(disc(7, 0xf0562c, 's'), x, y); D(disc(5, 0xffb03a, 's'), x + ux * 2, y + uy * 2); D(disc(2, 0xfff6d0, 's'), x + ux * 3, y + uy * 3); }
-    else { X.fillStyle = hx(s.c); pline(x - ux * 7, y - uy * 7, x, y, s.r > 4 ? 4 : 3); X.fillStyle = '#ffffff'; pline(x - ux * 2, y - uy * 2, x + ux, y + uy, 2); }
+    else { X.fillStyle = hx(s.c); if (s.r > 8) for (const q of [-1, 1]) pline(x + ux * 3, y + uy * 3, x - ux * 5 - uy * q * 9, y - uy * 5 + ux * q * 9, 3); else pline(x - ux * 7, y - uy * 7, x, y, s.r > 4 ? 4 : 3); X.fillStyle = '#ffffff'; pline(x - ux * 2, y - uy * 2, x + ux, y + uy, 2); }
   }
   if (P.beam?.rays && P.hp > 0) for (const [a, l] of P.beam.rays) { const wd = (P.beam.r > 2 ? 12 : 8) * Math.min(1, P.beam.t * 5), x0 = P.x + Math.cos(a) * 14, y0 = P.y - 10 + Math.sin(a) * 14, x1 = P.x + Math.cos(a) * l, y1 = P.y - 10 + Math.sin(a) * l; [['#8a2a8a', wd + Math.sin(t * 40) * 2], ['#ff8ce8', wd * .7], ['#ffffff', wd * .35]].forEach(([c, w]) => { X.fillStyle = c; pline(x0, y0, x1, y1, Math.max(1, Math.round(w))); }); if (!G.paused) burst(x1, y1, 2, [0xff8ce8, 0xffffff], 70); }
   if (P.hp > 0) { for (let i = 0, n = bn('orbit'); i < n; i++) { const a = P.orb + i / n * TAU; D(disc(4, 0xb98cff, 's'), P.x + Math.cos(a) * 32, P.y - 8 + Math.sin(a) * 26); D(disc(2, 0xffffff, 's'), P.x + Math.cos(a) * 32, P.y - 8 + Math.sin(a) * 26); } if (P.sh > 0) { X.globalAlpha = .55 + Math.sin(t * 6) * .15; D(disc(19, 0x8fc8ff, 'o'), P.x, P.y - 12); X.globalAlpha = .18; D(disc(18, 0x6fb4ff, 's'), P.x, P.y - 12); X.globalAlpha = 1; } if (P.whirl > 0) { X.fillStyle = '#a8ffe4'; for (let i = 0; i < 26; i++) { const a = t * 22 - i * .13; X.globalAlpha = 1 - i / 26; X.fillRect(Math.round(P.x + Math.cos(a) * 31), Math.round(P.y - 8 + Math.sin(a) * 26), 3, 3); } X.globalAlpha = 1; } }

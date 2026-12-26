@@ -1,5 +1,6 @@
 'use strict';
 /* Piksel art motoru: bütün görseller burada kodla çizilir, dış dosya yoktur. */
+const TAU = Math.PI * 2;
 const hx = c => '#' + c.toString(16).padStart(6, '0');
 const mix = (a, b, t) => {
   const f = s => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
@@ -215,9 +216,15 @@ const ART = {
 const SPR = {};
 function bakeSprites() {
   for (const k in ART) {
+    let c0; Object.defineProperty(SPR, k, { enumerable: true, get: () => c0 ||= bake1(k) });
+  }
+}
+/* her canavar ilk gerektiğinde çizilir, açılış hızlı kalır */
+function bake1(k) {
+  {
     const a = ART[k], fr = [], add = (s, po) => { const p = new Pix(a.w, a.h); a.draw(p, s, po); const c = p.outline().cv(), f = flipX(c); fr.push([c, f, tint(c, '#fff'), tint(f, '#fff'), tint(c, '#8fe4ff'), tint(f, '#8fe4ff')]); };
     add(0, 0); add(1, 0); add(0, 0); add(-1, 0); add(0, 1); add(0, 2);
-    SPR[k] = { w: a.w, h: a.h, f: fr };
+    return { w: a.w, h: a.h, f: fr };
   }
 }
 /* asa: 32 yöne önceden çizilir */
@@ -302,11 +309,12 @@ function bakeRoom(rm) {
         if (R() < .4) { const gx = X + 3 + Math.floor(R() * 10), gy = Y + 4 + Math.floor(R() * 9); p.l(gx, gy, gx - 1, gy - 3, 0x6f9a55).l(gx + 1, gy, gx + 1, gy - 4, 0x82ad5c).l(gx + 2, gy, gx + 4, gy - 2, 0x6f9a55); }
         if (R() < .09) { const gx = X + 8, gy = Y + 9; p.r(gx, gy, 1, 3, 0xe8d9b8).e(gx, gy - 1, 2, 1, 0x7fffd0); }
         if (R() < .12) p.part(q => 0).e(X + 8, Y + 8, 4, 2.4, 0x59705f).e(X + 7.5, Y + 7.5, 3, 1.4, 0x70886f);
-      } else {
+      } else if (T.soft) T.deco(p, X, Y, R); else {
         const off = y % 2 * 8;
         p.r(X, Y + 15, 16, 1, T.line).r(X + (off + 7) % 16, Y, 1, 16, T.line).r(X, Y, 16, 1, mix(c, 0xffffff, .07));
         for (let i = 0; i < 5; i++) p.p(X + R() * 15, Y + R() * 14, mix(c, T.line, .5));
         if (R() < .14) { let cx = X + R() * 12, cy = Y + 2; for (let i = 0; i < 10; i++) { p.p(cx, cy, rm.act === 2 ? (i % 3 ? 0xff7a2a : 0xffc04a) : T.line); cx += Math.round(R() * 2 - 1); cy += 1; } }
+        T.deco?.(p, X, Y, R);
         if (rm.act === 0 && R() < .05) p.r(X + 4, Y + 8, 6, 1, 0xcabfa8).r(X + 3, Y + 7, 2, 3, 0xcabfa8).r(X + 10, Y + 7, 2, 3, 0xcabfa8);
       }
       if (at(x, y - 1) === 1) for (let j = 0; j < 6; j++) for (let i = 0; i < 16; i++) if (j < 3 || (i + j) % 2) { const o = p.g(X + i, Y + j); p.p(X + i, Y + j, mix(o, 0x0a0410, .5 - j * .06)); }
@@ -320,7 +328,7 @@ function bakeRoom(rm) {
       const y0 = Y - 8; p.r(X, y0, 16, 24, T.face);
       for (let r = 0; r < 4; r++) { const o = r % 2 * 5; for (let i = 0; i < 16; i++) p.p(X + i, y0 + r * 6 + 5, T.line); p.r(X + (o + 3) % 16, y0 + r * 6, 1, 6, T.line).r(X + (o + 11) % 16, y0 + r * 6, 1, 6, T.line); if (R() < .5) p.r(X + (o + 4) % 13, y0 + r * 6, 5, 1, T.faceHi); }
       p.r(X, y0, 16, 2, T.rim).r(X, y0 + 2, 16, 1, T.line).r(X, Y + 13, 16, 3, mix(T.face, 0, .45));
-      if (rm.act === 1) for (let i = 0; i < 4; i++) p.r(X + Math.floor(R() * 16), y0, 1, 4 + Math.floor(R() * 12), pick([0x5f8a4c, 0x4c7444]));
+      if (rm.act === 1 || T.vine) for (let i = 0; i < 4; i++) p.r(X + Math.floor(R() * 16), y0, 1, 4 + Math.floor(R() * 12), pick(T.vine || [0x5f8a4c, 0x4c7444]));
     }
     const L = at(x - 1, y) !== 1, Rr = at(x + 1, y) !== 1, U = at(x, y - 1) !== 1;
     if (U && y) p.r(X, Y, 16, 2, T.rim); if (L && x) p.r(X, Y, 2, 16, mix(T.rim, T.top, .3)); if (Rr && x < W - 1) p.r(X + 14, Y, 2, 16, mix(T.rim, T.top, .3));
@@ -333,7 +341,7 @@ function bakeProps() {
   PROPS.pillar = [
     mkp(20, 38, p => p.part(q => q.r(2, 30, 16, 7, 0x6a5c7c)).part(q => q.r(4, 8, 12, 23, 0x7d6f90)).r(7, 9, 1, 21, 0x5a4d6c).r(12, 9, 1, 21, 0x5a4d6c).part(q => q.r(2, 2, 16, 7, 0x8f80a4)).l(9, 14, 12, 20, 0x483c58)),
     mkp(20, 38, p => p.part(q => q.poly([4, 36, 7, 12, 13, 12, 17, 36], 0x5a4636)).l(8, 16, 7, 34, 0x3e3026).l(12, 18, 13, 34, 0x3e3026).part(q => q.e(9.5, 9, 8.6, 7, 0x4d7f52)).e(7, 6, 3, 2, 0x7cab5e).e(13, 10, 2, 1.4, 0x7cab5e)),
-    mkp(20, 38, p => p.part(q => q.poly([3, 36, 5, 14, 9, 2, 12, 9, 16, 16, 17, 36], 0x4a2c36)).l(9, 10, 11, 20, 0xff7a2a).l(11, 20, 8, 32, 0xffb03a).l(13, 18, 14, 28, 0xff7a2a))
+    mkp(20, 38, p => p.part(q => q.poly([3, 36, 5, 14, 9, 2, 12, 9, 16, 16, 17, 36], 0x4a2c36)).l(9, 10, 11, 20, 0xff7a2a).l(11, 20, 8, 32, 0xffb03a).l(13, 18, 14, 28, 0xff7a2a)), ...PILLARS2.map(f => mkp(20, 38, f))
   ];
   PROPS.torch = [0, 1, 2].map(f => mkp(9, 16, p => { p.r(3, 8, 3, 6, 0x6b4a38).r(2, 7, 5, 2, 0xb08040); p.poly([1, 7, 4 + f - 1, 0, 8, 7], 0xff7a2a).poly([3, 7, 4, 3, 6, 7], 0xffe08a); }));
   PROPS.portal = [0, 1, 2, 3].map(f => mkp(36, 42, p => { p.part(q => q.e(17.5, 21, 16, 19, 0x6a5c7c)); p.e(17.5, 21, 12, 15, 0x2c3aa0).e(17.5, 21, 9, 12, 0x4f8fe0).e(17.5, 21, 5, 8, 0xa6ecff); for (let i = 0; i < 9; i++) { const a = i * .7 + f * .4, r = 4 + i; p.p(17.5 + Math.cos(a) * r * .9, 21 + Math.sin(a) * r * 1.2, 0xffffff); } p.r(4, 37, 28, 4, 0x55486a); }));
