@@ -3,12 +3,12 @@ const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random(
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), angTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
 
 /* ---- kayıt ---- */
-const KEY = 'kulbuyucusu1';
-const fresh = () => ({ v: 1, lv: 1, xp: 0, pts: 1, sk: { fire: 1 }, pa: {}, slots: ['fire', null, null, null], staff: 'cirak', stars: {}, sc: {}, kat: 0, kule: null, set: { sfx: 1, mus: 1, vib: 1, shake: 1 } });
+const KEY = 'kulbuyucusu1', SEZON = 2; /* kule sezonu: artırılınca kule rekorları sıfırlanır, sunucudakiyle aynı olmalı */
+const fresh = () => ({ v: 1, lv: 1, xp: 0, pts: 1, sk: { fire: 1 }, pa: {}, slots: ['fire', null, null, null], staff: 'cirak', stars: {}, sc: {}, kat: 0, sezon: SEZON, kule: null, set: { sfx: 1, mus: 1, vib: 1, shake: 1 } });
 let S = fresh();
 function loadSave(d) {
   try { d = JSON.parse(localStorage.getItem(KEY)) || d; } catch { }
-  if (d && d.v === 1) S = { ...fresh(), ...d, set: { ...fresh().set, ...d.set } }; if (S.kule && !S.kule.ch) S.kule = null; /* eski kurallı tırmanış */
+  if (d && d.v === 1) S = { ...fresh(), ...d, set: { ...fresh().set, ...d.set } }; if (S.kule && !S.kule.ch) S.kule = null; /* eski kurallı tırmanış */ if (d && d.sezon !== SEZON) { S.kat = 0; S.sezon = SEZON; if (S.kule) S.kule.old = 0; }
 }
 /* Kulede ayrı bir karakterle oynanır. Kuledeyken S'nin karakter alanları kule karakteridir, normal moddaki ANA'da bekler.
    Kayda her zaman normal karakter yazılır; uygulama kuledeyken kapansa da normal ilerleme bozulmaz. */

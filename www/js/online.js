@@ -13,9 +13,9 @@ const NET = {
   },
   keep() { try { localStorage.setItem('kulbuyucusu_kimlik', JSON.stringify(this.d)); } catch { } },
   async call(p, body) { const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); try { const r = await fetch(API + p, body ? { method: 'POST', body: JSON.stringify(body), signal: c.signal } : { signal: c.signal }), j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.hata || 'Hata'), { server: true }); return j; } finally { clearTimeout(t); } },
-  async send(name) { const d = this.id(), p = total(); const r = await this.call('/skor', { k: d.k, n: name || d.n, s: LEVELS.map((_, i) => chScore(i)), l: (ANA || S).lv, kat: S.kat || 0 }); this.me = r; d.n = r.n; d.sent = p; d.kat = S.kat || 0; this.keep(); return r; },
+  async send(name) { const d = this.id(), p = total(), kat = S.kat || 0; const r = await this.call('/skor', { k: d.k, n: name || d.n, s: LEVELS.map((_, i) => chScore(i)), l: (ANA || S).lv, kat, sezon: SEZON }); this.me = r; d.n = r.n; d.sent = p; d.kat = kat; d.sezon = SEZON; this.keep(); return r; },
   /* skor arttıysa sessizce gönder; internet yoksa sonra yeniden denenir */
-  sync() { if (!API || !total() || (total() <= this.id().sent && (S.kat || 0) <= (this.d.kat || 0)) || this.busy) return; this.busy = true; this.send().catch(() => { }).finally(() => { this.busy = false; }); },
+  sync() { if (!API || !total() || (total() <= this.id().sent && (S.kat || 0) <= (this.d.sezon === SEZON && this.d.kat || 0)) || this.busy) return; this.busy = true; this.send().then(() => true, () => false).then(ok => { this.busy = false; if (ok) this.sync(); /* bu arada yeni rekor geldiyse */ }); },
   async open(tab, from) {
     if (tab) this.tab = tab; if (from) this.from = from; const K = this.tab === 'k', no = this.no = (this.no || 0) + 1; UI.show('rank'); $$('#rTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.r === this.tab)); const L = $('#rList'), M = $('#rMe'), msg = t => { const p = document.createElement('p'); p.className = 'mut'; p.textContent = t; L.replaceChildren(p); }; msg('Yükleniyor...'); this.card();
     let e1 = null; if (total()) await this.send().catch(e => { e1 = e; }); if (no !== this.no) return; this.card(e1?.server ? e1.message : '');

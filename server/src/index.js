@@ -1,5 +1,5 @@
 /* Kül Büyücüsü sıralaması. Kişisel bilgi tutulmaz: yalnızca takma ad, skor, seviye ve tarih.
-   POST /skor  {k: gizli anahtar, n: ad, s: [60 bölüm skoru], l: seviye, kat: Sonsuz Kule rekoru}  → kendi sıran
+   POST /skor  {k: gizli anahtar, n: ad, s: [60 bölüm skoru], l: seviye, kat: Sonsuz Kule rekoru, sezon}  → kendi sıran
    GET  /liste → puanda ve kulede ilk 100
    POST /sil   {id} + "x-admin" başlığı → uygunsuz kaydı siler (ADMIN gizli değişkeni tanımlıysa) */
 import { DurableObject } from 'cloudflare:workers';
@@ -12,12 +12,16 @@ const sade = s => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ş/g, '
 const temizAd = n => String(n ?? '').normalize('NFC').replace(/[^\p{L}\p{N} _.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14).trim();
 const ozet = async k => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
+const SEZON = 2; // artırılınca kule listesi bir kez sıfırlanır; oyundaki SEZON ile aynı olmalı
+
 export class Tablo extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.sql = ctx.storage.sql; this.hiz = new Map();
     this.sql.exec('CREATE TABLE IF NOT EXISTS oyuncu (anahtar TEXT PRIMARY KEY, id TEXT UNIQUE, ad TEXT, puan INTEGER, seviye INTEGER, zaman INTEGER); CREATE INDEX IF NOT EXISTS sira ON oyuncu (puan DESC, zaman)');
     /* eski tabloya kule sütunları; var olan kayıtlar korunur */
     if (!this.sql.exec('SELECT name FROM pragma_table_info(?)', 'oyuncu').toArray().some(c => c.name === 'kat')) this.sql.exec('ALTER TABLE oyuncu ADD COLUMN kat INTEGER NOT NULL DEFAULT 0; ALTER TABLE oyuncu ADD COLUMN katzaman INTEGER NOT NULL DEFAULT 0');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS ayar (ad TEXT PRIMARY KEY, deger INTEGER)');
+    if ((this.sql.exec("SELECT deger FROM ayar WHERE ad = 'sezon'").toArray()[0]?.deger ?? 1) < SEZON) { this.sql.exec('UPDATE oyuncu SET kat = 0, katzaman = 0'); this.sql.exec("INSERT OR REPLACE INTO ayar VALUES ('sezon', ?)", SEZON); }
     this.sql.exec('CREATE INDEX IF NOT EXISTS kule ON oyuncu (kat DESC, katzaman)');
   }
   /* adres başına sınır; IP yalnızca bellekte, kısa süre tutulur */
@@ -29,7 +33,7 @@ export class Tablo extends DurableObject {
     if (!this.sinir('s', ip, 40, 60e3)) return [{ hata: 'Çok sık denedin, biraz bekle.' }, 429];
     if (typeof d?.k !== 'string' || !/^[0-9a-f]{32}$/.test(d.k) || !Array.isArray(d.s) || d.s.length < 15 || d.s.length > 60) return [{ hata: 'Geçersiz istek' }, 400];
     let puan = 0; for (let i = 0; i < d.s.length; i++) { const v = d.s[i]; if (!Number.isInteger(v) || v < 0 || v > tavan(i) || (v && i && !d.s[i - 1])) return [{ hata: 'Geçersiz skor' }, 400]; puan += v; }
-    const kat = d.kat ?? 0; if (!Number.isInteger(kat) || kat < 0 || kat > 500) return [{ hata: 'Geçersiz kat' }, 400];
+    const kat = d.sezon === SEZON ? d.kat ?? 0 : 0; /* eski sürümün rekorları sayılmaz */ if (!Number.isInteger(kat) || kat < 0 || kat > 500) return [{ hata: 'Geçersiz kat' }, 400];
     const ad = temizAd(d.n), sv = Math.min(60, Math.max(1, Math.trunc(+d.l) || 1)); if (ad.length < 2) return [{ hata: 'Ad en az 2 harf olmalı.' }, 400]; if (KABA.test(sade(ad))) return [{ hata: 'Bu ad kullanılamaz.' }, 400];
     const a = await ozet(d.k), t = Date.now(); let r = this.sql.exec('SELECT * FROM oyuncu WHERE anahtar = ?', a).toArray()[0];
     if (r) this.sql.exec('UPDATE oyuncu SET ad = ?, seviye = ?, zaman = CASE WHEN ? > puan THEN ? ELSE zaman END, puan = MAX(puan, ?), katzaman = CASE WHEN ? > kat THEN ? ELSE katzaman END, kat = MAX(kat, ?) WHERE anahtar = ?', ad, sv, puan, t, puan, kat, t, kat, a);
