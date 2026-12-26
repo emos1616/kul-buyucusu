@@ -1,6 +1,6 @@
 'use strict';
 /* Online sıralama. API boşsa sıralama düğmesi görünmez, oyun aynen çalışır. */
-let API = '';
+let API = 'https://kul-siralama.doodlecizim.workers.dev';
 const scoreOf = (n, stars, t, taken, hp) => Math.round(1000 + 250 * n + stars * 300 + Math.max(0, 240 - t) * 5 + clamp(1 - taken / hp, 0, 1) * 500);
 /* skordan önce kazanılmış yıldızlar da sayılır */
 const chScore = n => S.stars[n] ? S.sc?.[n] || 1000 + 250 * n + S.stars[n] * 300 : 0;
