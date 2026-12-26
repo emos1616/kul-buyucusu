@@ -1,0 +1,23 @@
+# Sıralama sunucusunu Cloudflare'e kurar. CLOUDFLARE_API_TOKEN gizli değişkeni gerekir.
+name: Sıralama sunucusu
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['server/**', 'wrangler.toml']
+permissions:
+  contents: read
+concurrency: { group: siralama, cancel-in-progress: false }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Anahtar var mı
+        run: '[ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::CLOUDFLARE_API_TOKEN eklenmemiş"; exit 1; }'
+      - run: npx --yes wrangler@4 deploy

@@ -29,8 +29,8 @@ Yazı tipi: Jersey 10 (SIL OFL, `www/fonts/OFL.txt`).
 
 ## Online sıralama
 `server/` klasöründeki Cloudflare Worker skorları saklar (ücretsiz planda çalışır). Kurulum:
-
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/emos1616/kul-buyucusu)
+Cloudflare'de "Edit Cloudflare Workers" şablonuyla bir API token oluştur, depoya `CLOUDFLARE_API_TOKEN` adıyla
+gizli değişken olarak ekle, sonra Actions > "Sıralama sunucusu" > Run workflow.
 
 Çıkan adres `www/js/online.js` içindeki `API` değerine yazılır. Uygunsuz bir kaydı silmek için Worker ayarlarına
 `ADMIN` adında gizli bir değişken ekle, sonra `POST /sil` isteğini `{"id":"..."}` ve `x-admin` başlığıyla gönder.
