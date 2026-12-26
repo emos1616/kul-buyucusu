@@ -13,7 +13,7 @@ const NET = {
   },
   keep() { try { localStorage.setItem('kulbuyucusu_kimlik', JSON.stringify(this.d)); } catch { } },
   async call(p, body) { const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); try { const r = await fetch(API + p, body ? { method: 'POST', body: JSON.stringify(body), signal: c.signal } : { signal: c.signal }), j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.hata || 'Hata'), { server: true }); return j; } finally { clearTimeout(t); } },
-  async send(name) { const d = this.id(), p = total(); const r = await this.call('/skor', { k: d.k, n: name || d.n, s: LEVELS.map((_, i) => chScore(i)), l: S.lv, kat: S.kat || 0 }); this.me = r; d.n = r.n; d.sent = p; d.kat = S.kat || 0; this.keep(); return r; },
+  async send(name) { const d = this.id(), p = total(); const r = await this.call('/skor', { k: d.k, n: name || d.n, s: LEVELS.map((_, i) => chScore(i)), l: (ANA || S).lv, kat: S.kat || 0 }); this.me = r; d.n = r.n; d.sent = p; d.kat = S.kat || 0; this.keep(); return r; },
   /* skor arttıysa sessizce gönder; internet yoksa sonra yeniden denenir */
   sync() { if (!API || !total() || (total() <= this.id().sent && (S.kat || 0) <= (this.d.kat || 0)) || this.busy) return; this.busy = true; this.send().catch(() => { }).finally(() => { this.busy = false; }); },
   async open(tab, from) {

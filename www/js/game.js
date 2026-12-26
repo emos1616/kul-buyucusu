@@ -8,9 +8,17 @@ const fresh = () => ({ v: 1, lv: 1, xp: 0, pts: 1, sk: { fire: 1 }, pa: {}, slot
 let S = fresh();
 function loadSave(d) {
   try { d = JSON.parse(localStorage.getItem(KEY)) || d; } catch { }
-  if (d && d.v === 1) S = { ...fresh(), ...d, set: { ...fresh().set, ...d.set } };
+  if (d && d.v === 1) S = { ...fresh(), ...d, set: { ...fresh().set, ...d.set } }; if (S.kule && !S.kule.ch) S.kule = null; /* eski kurallı tırmanış */
 }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
+/* Kulede ayrı bir karakterle oynanır. Kuledeyken S'nin karakter alanları kule karakteridir, normal moddaki ANA'da bekler.
+   Kayda her zaman normal karakter yazılır; uygulama kuledeyken kapansa da normal ilerleme bozulmaz. */
+const CHF = ['lv', 'xp', 'pts', 'sk', 'pa', 'slots', 'staff']; let ANA = null;
+const pickCh = (o, F = CHF) => JSON.parse(JSON.stringify(Object.fromEntries(F.map(k => [k, o[k]]))));
+const kayit = () => { if (!ANA) return S; if (S.kule) S.kule.ch = pickCh(S, [...CHF, 'asa']); const d = { ...S, ...ANA }; delete d.asa; return d; };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(kayit())); } catch { } };
+function kuleGir(ch) { kuleCik(); ANA = pickCh(S); Object.assign(S, pickCh(ch || { ...fresh(), asa: [] }, [...CHF, 'asa'])); }
+function kuleCik() { if (!ANA) return; Object.assign(S, ANA); delete S.asa; ANA = null; }
+const asaVar = k => !STAVES[k].by || (ANA ? S.asa.includes(k) : !!S.stars[STAVES[k].by - 1]);
 
 const cv = document.getElementById('cv'), X = cv.getContext('2d'), LC = mk(1, 1), LX = LC.getContext('2d');
 const V = { w: 0, h: 0, x: 0, y: 0, sh: 0 };
@@ -98,6 +106,7 @@ function calc() {
   if (o && P.hpM > o) P.hp += P.hpM - o; P.hp = Math.min(P.hp, P.hpM);
 }
 function startLevel(ch) {
+  kuleCik();
   const L = LEVELS[ch]; run = { ch, L, c: ch, act: Math.floor(ch / 5), room: 0, rooms: 3, b: {}, kills: 0, t: 0, xp: 0, taken: 0, lv0: S.lv, rr: 1 };
   begin(); UI.banner(L.n, `Bölüm ${ch + 1}`);
   if (ch === 0) G.hints = [[1.8, UI.touch ? 'Sol tarafa dokunup sürükleyerek yürü' : 'WASD ile yürü'], [5.5, UI.touch ? 'Büyük düğmeyi basılı tutup saldır' : 'Fareyi basılı tutup saldır'], [10, UI.touch ? 'Yeteneği nişan almak için sürükleyip bırak' : '1-4 yetenek, boşluk ışınlanma']]; else G.hints = [];
@@ -114,12 +123,12 @@ function dimAct(d) {
 function setFloor() {
   const f = run.f, d = Math.floor((f - 1) / 5), j = (f - 1) % 5, a = run.act = dimAct(d), L = LEVELS[a * 5 + j], fs = [...L.f];
   if (d > 3) { const g = pickR(LEVELS[pickR(run.acts.slice(0, d)) * 5 + 1].f); if (!fs.includes(g)) fs.push(g); } /* yukarıda eski boyutlardan sızanlar olur */
-  run.L = { n: ACTS[a].n, f: fs, boss: L.boss }; run.c = (f - 1) * 2; run.up = 1.05 ** Math.max(0, f - 10); run.dim = d; SND.act = a;
+  run.L = { n: ACTS[a].n, f: fs, boss: L.boss }; run.c = (f - 1) * 1.3 + Math.max(0, f - 6) * 1.1; run.up = 1.055 ** Math.max(0, f - 10); run.dim = d; SND.act = a;
   if (f > (S.kat || 0)) { S.kat = f; save(); NET.sync(); }
 }
 function floorBanner() { if (run.f % 5 === 1) { UI.banner(run.L.n, run.f === 1 ? 'Sonsuz Kule, 1. kat' : `${run.f}. kat, yeni boyut`); SND.play('vortex'); const c = THEME[run.act].lamp; for (const r of [40, 80, 130]) G.zones.push({ k: 'ring', x: P.x, y: P.y, r, t: 0, T: .5 + r / 160, c }); burst(P.x, P.y - 8, 60, [c, 0xffffff], 170); shake(5); } else UI.banner(`${run.f}. kat`, run.L.boss ? 'Patron katı' : run.L.n); }
 function startTower(cont) {
-  const k = cont && S.kule; run = { tower: 1, ch: -1, f: 1, room: 0, rooms: 3, b: {}, acts: [], kills: 0, t: 0, xp: 0, taken: 0, lv0: S.lv, old: S.kat || 0, ...(k ? { f: k.f, room: k.room, b: { ...k.b }, acts: [...k.acts], kills: k.kills, t: k.t, lv0: k.lv0, old: k.old } : {}) };
+  const k = cont && S.kule; kuleGir(k && k.ch); run = { tower: 1, ch: -1, f: 1, room: 0, rooms: 3, b: {}, acts: [], kills: 0, t: 0, xp: 0, taken: 0, lv0: S.lv, old: S.kat || 0, ...(k ? { f: k.f, room: k.room, b: { ...k.b }, acts: [...k.acts], kills: k.kills, t: k.t, lv0: k.lv0, old: k.old } : {}) };
   setFloor(); G.hints = []; begin(k ? k.hp : 1); if (k) UI.banner(`${run.f}. kat`, 'Kaldığın yerden'); else floorBanner();
 }
 /* uygulama kapansa da tırmanış kaldığı fazdan, kalan canla sürer; ölünce silinir */
@@ -141,7 +150,7 @@ function spawnAt(k, o, opt = {}) {
   G.pending++; G.zones.push({ k: 'sum', x: o.x, y: o.y, r: FOES[k].boss ? 34 : 13, t: 0, T: opt.fast || .8, c: 0xb98cff, fn: () => { G.pending--; addFoe(k, o.x, o.y, opt); } });
 }
 function addFoe(k, x, y, opt = {}) {
-  const D = FOES[k], c = run.c, up = run.up || 1, hs = hpMul(c) * up * (D.boss ? 1.05 * (run.tower ? Math.min(1, (1300 + 220 * run.dim) / D.hp) : 1) : 1), e = { k, D, x, y, r: D.r, fly: D.fly, spd: D.spd * rnd(1, 1.18), dmg: D.dmg * dmgMul(c) * up ** .8, st: 'go', tm: rnd(.2, .8), w: rnd(6), dir: 1, kx: 0, ky: 0, fl: 0, fz: 0, burn: 0, shock: 0, xp: D.xp * xpMul(c), sc: 1, ...opt };
+  const D = FOES[k], c = run.c, up = run.up || 1, hs = hpMul(c) * up * (D.boss ? 1.05 * (run.tower ? Math.min(1, (1300 + 220 * run.dim) / D.hp) : 1) : 1), e = { k, D, x, y, r: D.r, fly: D.fly, spd: D.spd * rnd(1, 1.18), dmg: D.dmg * dmgMul(c) * up ** .8, st: 'go', tm: rnd(.2, .8), w: rnd(6), dir: 1, kx: 0, ky: 0, fl: 0, fz: 0, burn: 0, shock: 0, xp: D.xp * xpMul(c) * (run.tower ? 1.5 : 1), sc: 1, ...opt };
   e.hpM = D.hp * hs; if (e.elite) { e.hpM *= 2.6; e.xp *= 2.5; e.dmg *= 1.2; if (e.elite === 'hız') e.spd *= 1.4; if (e.elite === 'zırh') e.hpM *= 1.4; } if (e.mini) { e.hpM *= .35; e.xp *= .3; e.r = 6; }
   e.hp = e.hpM; if (D.boss) { e.pat = 0; e.tm = 1.2; G.bossE = e; SND.play('roar'); shake(6); UI.banner(D.n, run.tower ? 'Kat patronu' : 'Bölüm sonu'); } if (e.minion) e.xp *= .25;
   G.foes.push(e); burst(x, y - 6, 12, [0xb98cff, 0xe8d8ff], 60); return e;
@@ -360,12 +369,17 @@ function step(dt) {
   /* oda akışı */
   if (G.state === 'fight') {
     const left = G.foes.length + G.pending; if (G.wait > 0) { G.wait -= dt; if (G.wait <= 0) nextWave(); }
-    else if (left <= (G.wave < G.waves ? 1 : 0)) { if (G.wave < G.waves) nextWave(); else { G.state = 'clear'; G.over = run.room === run.rooms - 1 ? 2 : 1; G.shots = G.shots.filter(s => s.p); G.zones = G.zones.filter(z => !z.foe); SND.boss = false; if (run.room === run.rooms - 1) { SND.play('win'); run.tower ? UI.banner(`${run.f}. kat temizlendi`, run.L.n) : UI.banner('Bölüm tamamlandı', run.L.n); } } }
+    else if (left <= (G.wave < G.waves ? 1 : 0)) { if (G.wave < G.waves) nextWave(); else { G.state = 'clear'; G.over = run.room === run.rooms - 1 ? 2 : 1; G.shots = G.shots.filter(s => s.p); G.zones = G.zones.filter(z => !z.foe); SND.boss = false; if (run.room === run.rooms - 1) { SND.play('win'); run.tower ? kuleOdul() : UI.banner('Bölüm tamamlandı', run.L.n); } } }
   } else if (G.over > 0 && (G.over -= dt) <= 0) {
     if (G.state === 'dead') endLevel(false); else if (run.room === run.rooms - 1 && !run.tower) endLevel(true);
     else if (run.tower && run.room < run.rooms - 1) openDoor();
     else { const more = k => bn(k) < BOONS[k].max || run.tower && ['wrath', 'life', 'ward'].includes(k), few = Object.keys(BOONS).filter(more).length < 4, ks = Object.keys(BOONS).filter(k => more(k) && (few || k !== 'life' || P.hp < P.hpM * .75 || Math.random() < .3)), c = []; while (c.length < 3) c.push(ks.splice(Math.floor(Math.random() * ks.length), 1)[0]); if (P.hp < P.hpM * .4 && !c.includes('life')) c[2] = 'life'; UI.boon(c, k => { run.b[k] = bn(k) + 1; if (k === 'life') P.hp += P.hpM * .5; calc(); openDoor(); }); }
   } else if (G.state === 'open' && Math.hypot(P.x - rm0.po.x, P.y - rm0.po.y) < 13) { G.state = 'go'; const up = run.tower && run.room === run.rooms - 1; P.hp = Math.min(P.hpM, P.hp + P.hpM * (!run.tower ? .08 : up && run.L.boss ? .3 : .05)); if (up) { run.f++; run.room = 0; setFloor(); } else run.room++; enterRoom(); if (up) floorBanner(); }
+}
+/* kule patronu asasını bu tırmanış için bırakır */
+function kuleOdul() {
+  const k = run.L.boss && Object.keys(STAVES).find(q => STAVES[q].by === run.act * 5 + 5); if (!k || asaVar(k)) return UI.banner(`${run.f}. kat temizlendi`, run.L.n);
+  S.asa.push(k); S.pts++; const on = S.staff === 'cirak'; if (on) S.staff = k; save(); UI.banner(STAVES[k].n, on ? 'Yeni asa kuşandın' : 'Yeni asa, Yetenekler ekranında');
 }
 function openDoor() { G.state = 'open'; SND.play('door'); burst(rm0.po.x, rm0.po.y - 16, 40, [0xa6ecff, 0x4f8fe0], 90); }
 function endLevel(win) {

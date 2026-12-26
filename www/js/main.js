@@ -10,6 +10,6 @@ function boot(d) {
   $$('[data-i]').forEach(e => e.insertAdjacentHTML('afterbegin', img(e.dataset.i))); sets(); UI.title(); NET.sync(); $('#rName').addEventListener('keydown', e => { if (e.key === 'Enter') NET.rename(); }); requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { UI.pause(); SND.ac?.suspend?.(); } else SND.ac?.resume?.().catch(() => { }); });
-window.claude?.hot?.snapshot?.(() => S);
+window.claude?.hot?.snapshot?.(() => kayit());
 if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && window === window.top && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => { });
