@@ -37,7 +37,14 @@
 
 <main class="screen" id="title" hidden>
   <h1>Kül Büyücüsü</h1>
-  <nav><button class="btn main" id="play"><span>Oyuna başla</span></button><button class="btn" id="tSet">Ayarlar</button></nav>
+  <nav><button class="btn main" id="play"><span>Oyuna başla</span></button><button class="btn" id="tRank" data-i="star" hidden>Sıralama</button><button class="btn" id="tSet">Ayarlar</button></nav>
+</main>
+
+<main class="screen" id="rank" hidden>
+  <header><button class="btn sq" id="rBack" aria-label="Geri">‹</button><h2>Sıralama</h2><p class="mut" id="rCount"></p></header>
+  <section class="panel" id="rMe"><div class="mine"><b id="rPos"></b><span>Toplam skorun</span><strong id="rPts"></strong></div><div class="nm"><input id="rName" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Takma adın"><button class="btn main" id="rSave">Adı kaydet</button></div><p id="rErr" role="alert"></p><p class="mut">Takma adın ve skorun herkese görünür. Gerçek adını yazma.</p></section>
+  <p class="panel" id="rNo">İlk bölümü geçince skorun burada görünecek.</p>
+  <div id="rList"></div>
 </main>
 
 <main class="screen" id="map" hidden>
@@ -64,6 +71,7 @@
 <script src="js/data.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/game.js"></script>
+<script src="js/online.js"></script>
 <script src="js/render.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>

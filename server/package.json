@@ -1,0 +1,9 @@
+{
+  "name": "kul-siralama",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kül Büyücüsü online sıralama sunucusu",
+  "type": "module",
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}

@@ -5,7 +5,7 @@ const thumbs = {}; const face = k => thumbs[k] ||= SPR[k].f[0][0].toDataURL();
 const UI = {
   touch: matchMedia('(pointer:coarse)').matches, cur: 'title', tab: 'sk', sel: 'fire', lvSel: 0, back: 'map', hpS: '',
   show(k) { this.cur = k; $$('.screen').forEach(e => e.hidden = e.id !== k); $('#hud').hidden = !!k && !['pause', 'boon'].includes(k); if (k) { G.paused = true; I.mx = I.my = 0; I.atk = false; I.aim = I.skAim = null; resetStick(); } else G.paused = false; const s = k && $('#' + k); if (s) s.scrollTop = 0; },
-  title() { G.on = false; $('#play span').textContent = Object.keys(S.stars).length || S.lv > 1 ? 'Devam et' : 'Oyuna başla'; this.show('title'); },
+  title() { G.on = false; $('#play span').textContent = Object.keys(S.stars).length || S.lv > 1 ? 'Devam et' : 'Oyuna başla'; $('#tRank').hidden = !API; this.show('title'); },
   open(l) { return l === 0 || !!S.stars[l - 1]; },
   map(sel) {
     G.on = false; SND.boss = false; if (sel === undefined) { sel = LEVELS.findIndex((l, i) => this.open(i) && !S.stars[i]); if (sel < 0) sel = 14; } this.lvSel = sel;
@@ -45,7 +45,7 @@ const UI = {
   boon(ks, cb) { $('#cards').innerHTML = ks.map(k => `<button class="card" data-k="${k}">${img(BOONS[k].ic)}<div><h3>${BOONS[k].n}${bn(k) ? ` ${bn(k) + 1}` : ''}</h3><p>${BOONS[k].d}</p></div></button>`).join(''); this.show('boon'); const t0 = performance.now(); $$('.card').forEach(b => b.onclick = () => { if (performance.now() - t0 < 350) return; SND.play('up'); this.show(null); cb(b.dataset.k); }); },
   result(win, st, first, staff) {
     $('#rT').textContent = win ? 'Zafer' : 'Düştün'; $('#rS').innerHTML = win ? [1, 2, 3].map(i => `<img class="${i <= st ? '' : 'off'}" src="${icon('star')}" alt="">`).join('') : img('skull'); $('#rS').ariaLabel = win ? st + ' yıldız' : '';
-    const m = Math.floor(run.t / 60), s = String(Math.floor(run.t % 60)).padStart(2, '0'); $('#rD').innerHTML = [['Öldürülen', run.kills], ['Süre', `${m}:${s}`], ['Tecrübe', Math.round(run.xp)], ['Seviye', run.lv0 < S.lv ? `${run.lv0} ’den ${S.lv}` : S.lv]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+    const m = Math.floor(run.t / 60), s = String(Math.floor(run.t % 60)).padStart(2, '0'); $('#rD').innerHTML = [['Öldürülen', run.kills], ['Süre', `${m}:${s}`], ['Tecrübe', Math.round(run.xp)], ['Seviye', run.lv0 < S.lv ? `${run.lv0} ’den ${S.lv}` : S.lv], ...(win ? [[run.best ? 'Yeni rekor' : 'Skor', fmt(run.score)], ['Toplam skor', fmt(total())]] : [])].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
     $('#rN').textContent = staff ? `Yeni asa: ${STAVES[staff].n}. Yetenekler ekranından kuşanabilirsin.` : win && run.ch === 14 && first ? 'Kül Lordu yenildi. Üç yıldız için bölümlere geri dönebilirsin.' : !win ? 'Kazandığın tecrübe sende kaldı. Yeteneklerini güçlendirip yeniden dene.' : st < 3 ? 'Az hasar al ve hızlı bitir: üç yıldız senin.' : 'Kusursuz bir geçişti.';
     $('#next').textContent = win && run.ch < 14 ? 'Sonraki bölüm' : 'Yeniden oyna'; $('#rSk').innerHTML = `${img('star')}<span>Yetenekler${S.pts ? ` (${S.pts})` : ''}</span>`; $('#rSk').classList.toggle('glow', S.pts > 0); this.show('result');
   },
@@ -61,7 +61,7 @@ document.addEventListener('click', e => {
   if (d.t) { UI.tab = d.t; return UI.draw(); } if (b.classList.contains('cell')) { UI.sel = d.k; return UI.draw(); }
   if (d.s) { const i = +d.s, j = S.slots.indexOf(UI.sel); if (j >= 0) S.slots[j] = S.slots[i]; S.slots[i] = UI.sel; save(); return UI.draw(); }
   switch (b.id) {
-    case 'play': return UI.map(); case 'tSet': case 'mSet': UI.setBack = UI.cur; return UI.show('settings'); case 'setBack': return UI.show(UI.setBack || 'title'); case 'mBack': return UI.title();
+    case 'play': return UI.map(); case 'tRank': return NET.open(); case 'rBack': return UI.title(); case 'rSave': return NET.rename(); case 'tSet': case 'mSet': UI.setBack = UI.cur; return UI.show('settings'); case 'setBack': return UI.show(UI.setBack || 'title'); case 'mBack': return UI.title();
     case 'toSk': return UI.skills('map'); case 'rSk': return UI.skills('result'); case 'pSk': return UI.skills('pause'); case 'plus': return UI.skills('game'); case 'go': return startLevel(UI.lvSel);
     case 'skBack': save(); if (P && G.on) { calc(); UI.slots(); } if (UI.back === 'game') return UI.show(null); if (UI.back === 'map') return UI.map(UI.lvSel); if (UI.back === 'result') { const q = $('#rSk'); q.lastChild.textContent = 'Yetenekler' + (S.pts ? ` (${S.pts})` : ''); q.classList.toggle('glow', S.pts > 0); } return UI.show(UI.back);
     case 'up': { const o = UI.tab === 'sk' ? S.sk : S.pa, k = UI.sel; S.pts--; o[k] = (o[k] || 0) + 1; if (UI.tab === 'sk' && o[k] === 1) { const i = S.slots.indexOf(null); if (i >= 0) S.slots[i] = k; } save(); SND.play('up'); return UI.draw(); }

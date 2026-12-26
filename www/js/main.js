@@ -7,7 +7,7 @@ function frame(t) {
 }
 function boot(d) {
   loadSave(d); bakeSprites(); bakeStaffs(); bakeProps(); resize(); addEventListener('resize', () => { resize(); setTimeout(resize, 300); });
-  $$('[data-i]').forEach(e => e.insertAdjacentHTML('afterbegin', img(e.dataset.i))); sets(); UI.title(); requestAnimationFrame(frame);
+  $$('[data-i]').forEach(e => e.insertAdjacentHTML('afterbegin', img(e.dataset.i))); sets(); UI.title(); NET.sync(); $('#rName').addEventListener('keydown', e => { if (e.key === 'Enter') NET.rename(); }); requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { UI.pause(); SND.ac?.suspend?.(); } else SND.ac?.resume?.().catch(() => { }); });
 window.claude?.hot?.snapshot?.(() => S);

@@ -4,7 +4,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), angTo = (a, b) => Math.
 
 /* ---- kayıt ---- */
 const KEY = 'kulbuyucusu1';
-const fresh = () => ({ v: 1, lv: 1, xp: 0, pts: 1, sk: { fire: 1 }, pa: {}, slots: ['fire', null, null, null], staff: 'cirak', stars: {}, set: { sfx: 1, mus: 1, vib: 1, shake: 1 } });
+const fresh = () => ({ v: 1, lv: 1, xp: 0, pts: 1, sk: { fire: 1 }, pa: {}, slots: ['fire', null, null, null], staff: 'cirak', stars: {}, sc: {}, set: { sfx: 1, mus: 1, vib: 1, shake: 1 } });
 let S = fresh();
 function loadSave(d) {
   try { d = JSON.parse(localStorage.getItem(KEY)) || d; } catch { }
@@ -319,7 +319,7 @@ function step(dt) {
   } else if (G.state === 'open' && Math.hypot(P.x - rm0.po.x, P.y - rm0.po.y) < 13) { G.state = 'go'; run.room++; P.hp = Math.min(P.hpM, P.hp + P.hpM * .08); enterRoom(); }
 }
 function endLevel(win) {
-  G.on = false; G.drops.forEach(o => o.k === 'xp' && gainXP(o.v)); G.drops = []; let stars = 0, first = false, staff = null;
-  if (win) { stars = 1 + (run.taken < P.hpM * .8) + (run.t < (LEVELS[run.ch].boss ? 240 : 210)); first = !S.stars[run.ch]; if (first && LEVELS[run.ch].boss) { S.pts++; staff = Object.keys(STAVES).find(k => STAVES[k].by === run.ch + 1); } S.stars[run.ch] = Math.max(S.stars[run.ch] || 0, stars); }
-  SND.boss = false; save(); UI.result(win, stars, first, staff);
+  G.on = false; G.drops.forEach(o => o.k === 'xp' && gainXP(o.v)); G.drops = []; let stars = 0, first = false, staff = null; run.score = 0; run.best = false;
+  if (win) { stars = 1 + (run.taken < P.hpM * .8) + (run.t < (LEVELS[run.ch].boss ? 240 : 210)); first = !S.stars[run.ch]; if (first && LEVELS[run.ch].boss) { S.pts++; staff = Object.keys(STAVES).find(k => STAVES[k].by === run.ch + 1); } const old = chScore(run.ch); run.score = scoreOf(run.ch, stars, run.t, run.taken, P.hpM); run.best = run.score > old; S.stars[run.ch] = Math.max(S.stars[run.ch] || 0, stars); S.sc[run.ch] = Math.max(old, run.score); }
+  SND.boss = false; save(); NET.sync(); UI.result(win, stars, first, staff);
 }
