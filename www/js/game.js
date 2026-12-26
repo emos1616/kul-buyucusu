@@ -4,7 +4,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), angTo = (a, b) => Math.
 
 /* ---- kayıt ---- */
 const KEY = 'kulbuyucusu1';
-const fresh = () => ({ v: 1, lv: 1, xp: 0, pts: 1, sk: { fire: 1 }, pa: {}, slots: ['fire', null, null, null], staff: 'cirak', stars: {}, sc: {}, set: { sfx: 1, mus: 1, vib: 1, shake: 1 } });
+const fresh = () => ({ v: 1, lv: 1, xp: 0, pts: 1, sk: { fire: 1 }, pa: {}, slots: ['fire', null, null, null], staff: 'cirak', stars: {}, sc: {}, kat: 0, kule: null, set: { sfx: 1, mus: 1, vib: 1, shake: 1 } });
 let S = fresh();
 function loadSave(d) {
   try { d = JSON.parse(localStorage.getItem(KEY)) || d; } catch { }
@@ -98,19 +98,40 @@ function calc() {
   if (o && P.hpM > o) P.hp += P.hpM - o; P.hp = Math.min(P.hp, P.hpM);
 }
 function startLevel(ch) {
-  const L = LEVELS[ch]; run = { ch, room: 0, rooms: 3, b: {}, kills: 0, t: 0, xp: 0, taken: 0, lv0: S.lv, rr: 1 };
-  P = { x: 0, y: 0, hp: 1, mp: 100, cd: {}, dir: 1, ang: -Math.PI / 2, w: 0, inv: 0, sh: 0, shT: 0, atk: 0, dash: 0, dcdT: 0, orb: 0, swing: 0 }; calc(); P.hp = P.hpM; P.mp = P.mpM;
-  G.on = true; G.paused = false; G.over = 0; SND.act = Math.floor(ch / 5); SND.boss = false; UI.show(null); enterRoom(); UI.banner(L.n, `Bölüm ${ch + 1}`);
+  const L = LEVELS[ch]; run = { ch, L, c: ch, act: Math.floor(ch / 5), room: 0, rooms: 3, b: {}, kills: 0, t: 0, xp: 0, taken: 0, lv0: S.lv, rr: 1 };
+  begin(); UI.banner(L.n, `Bölüm ${ch + 1}`);
   if (ch === 0) G.hints = [[1.8, UI.touch ? 'Sol tarafa dokunup sürükleyerek yürü' : 'WASD ile yürü'], [5.5, UI.touch ? 'Büyük düğmeyi basılı tutup saldır' : 'Fareyi basılı tutup saldır'], [10, UI.touch ? 'Yeteneği nişan almak için sürükleyip bırak' : '1-4 yetenek, boşluk ışınlanma']]; else G.hints = [];
 }
+function begin(hp = 1) {
+  P = { x: 0, y: 0, hp: 1, mp: 100, cd: {}, dir: 1, ang: -Math.PI / 2, w: 0, inv: 0, sh: 0, shT: 0, atk: 0, dash: 0, dcdT: 0, orb: 0, swing: 0 }; calc(); P.hp = Math.max(1, P.hpM * hp); P.mp = P.mpM;
+  G.on = true; G.paused = false; G.over = 0; G.stop = G.slow = 0; SND.act = run.act; SND.boss = false; UI.show(null); enterRoom();
+}
+/* ---- Sonsuz Kule: her kat 3 faz, her 5 katta yeni boyut (canavarlar ve patron onunla değişir) ---- */
+const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function dimAct(d) {
+  const A = run.acts; while (A.length <= d) { let b = shuf(ACTS.map((_, i) => i)); if (!A.length) { const f = Math.floor(Math.random() * 3); b = [f, ...b.filter(i => i !== f)]; } else if (b[0] === A[A.length - 1]) b.push(b.shift()); A.push(...b); } return A[d];
+}
+function setFloor() {
+  const f = run.f, d = Math.floor((f - 1) / 5), j = (f - 1) % 5, a = run.act = dimAct(d), L = LEVELS[a * 5 + j], fs = [...L.f];
+  if (d > 3) { const g = pickR(LEVELS[pickR(run.acts.slice(0, d)) * 5 + 1].f); if (!fs.includes(g)) fs.push(g); } /* yukarıda eski boyutlardan sızanlar olur */
+  run.L = { n: ACTS[a].n, f: fs, boss: L.boss }; run.c = (f - 1) * 2; run.up = 1.05 ** Math.max(0, f - 10); run.dim = d; SND.act = a;
+  if (f > (S.kat || 0)) { S.kat = f; save(); NET.sync(); }
+}
+function floorBanner() { if (run.f % 5 === 1) { UI.banner(run.L.n, run.f === 1 ? 'Sonsuz Kule, 1. kat' : `${run.f}. kat, yeni boyut`); SND.play('vortex'); const c = THEME[run.act].lamp; for (const r of [40, 80, 130]) G.zones.push({ k: 'ring', x: P.x, y: P.y, r, t: 0, T: .5 + r / 160, c }); burst(P.x, P.y - 8, 60, [c, 0xffffff], 170); shake(5); } else UI.banner(`${run.f}. kat`, run.L.boss ? 'Patron katı' : run.L.n); }
+function startTower(cont) {
+  const k = cont && S.kule; run = { tower: 1, ch: -1, f: 1, room: 0, rooms: 3, b: {}, acts: [], kills: 0, t: 0, xp: 0, taken: 0, lv0: S.lv, old: S.kat || 0, ...(k ? { f: k.f, room: k.room, b: { ...k.b }, acts: [...k.acts], kills: k.kills, t: k.t, lv0: k.lv0, old: k.old } : {}) };
+  setFloor(); G.hints = []; begin(k ? k.hp : 1); if (k) UI.banner(`${run.f}. kat`, 'Kaldığın yerden'); else floorBanner();
+}
+/* uygulama kapansa da tırmanış kaldığı fazdan, kalan canla sürer; ölünce silinir */
+function saveTower() { if (!run?.tower || !G.on) return; S.kule = P.hp > 0 ? { f: run.f, room: run.room, b: run.b, acts: run.acts, kills: run.kills, t: run.t, lv0: run.lv0, old: run.old, hp: P.hp / P.hpM } : null; save(); }
 function enterRoom() {
-  const L = LEVELS[run.ch]; for (const k of [...L.f, L.boss, L.boss && FOES[L.boss].call]) k && SPR[k];
-  const act = Math.floor(run.ch / 5), boss = !!L.boss && run.room === run.rooms - 1;
-  rm0 = genRoom(act, run.ch * 131 + run.room * 17 + 5 + Math.floor(Math.random() * 6) * 1000, boss); rm0.boss = boss;
+  const L = run.L; for (const k of [...L.f, L.boss, L.boss && FOES[L.boss].call]) k && SPR[k];
+  const act = run.act, boss = !!L.boss && run.room === run.rooms - 1;
+  rm0 = genRoom(act, (run.tower ? run.f * 7 : run.ch) * 131 + run.room * 17 + 5 + Math.floor(Math.random() * 6) * 1000, boss); rm0.boss = boss;
   P.x = rm0.sp.x; P.y = rm0.sp.y; P.beam = null; P.whirl = 0; for (const k of ['foes', 'shots', 'zones', 'parts', 'nums', 'drops']) G[k] = [];
-  G.pending = 0; G.wave = 0; G.waves = boss ? 1 : run.ch < 2 ? 2 : 3; G.state = 'fight'; G.wait = 1; G.flowT = 0; G.fade = 1; G.bossE = null; V.x = P.x; V.y = P.y;
+  G.pending = 0; G.wave = 0; G.waves = boss ? 1 : run.tower || run.ch < 2 ? 2 : 3; G.state = 'fight'; G.wait = 1; G.flowT = 0; G.fade = 1; G.bossE = null; V.x = P.x; V.y = P.y;
   if (bn('ward')) { P.sh = 30 * bn('ward'); P.shT = 99; P.shR = 0; }
-  SND.boss = boss; SND.play('door'); flow(); UI.room();
+  SND.boss = boss; SND.play('door'); flow(); UI.room(); saveTower();
 }
 function freeSpot(min = 80, max = 400) {
   for (let i = 0; i < 60; i++) { const [x, y] = pickR(rm0.cells), o = { x: x * 16 + 8, y: y * 16 + 8 }, d = dist(o, P); if (d > (i < 40 ? min : 50) && d < max && ![1, -1, rm0.w, -rm0.w].some(k => rm0.t[y * rm0.w + x + k] === 1)) return o; }
@@ -120,15 +141,15 @@ function spawnAt(k, o, opt = {}) {
   G.pending++; G.zones.push({ k: 'sum', x: o.x, y: o.y, r: FOES[k].boss ? 34 : 13, t: 0, T: opt.fast || .8, c: 0xb98cff, fn: () => { G.pending--; addFoe(k, o.x, o.y, opt); } });
 }
 function addFoe(k, x, y, opt = {}) {
-  const D = FOES[k], c = run.ch, hs = hpMul(c) * (D.boss ? 1.05 : 1), e = { k, D, x, y, r: D.r, fly: D.fly, spd: D.spd * rnd(1, 1.18), dmg: D.dmg * dmgMul(c), st: 'go', tm: rnd(.2, .8), w: rnd(6), dir: 1, kx: 0, ky: 0, fl: 0, fz: 0, burn: 0, shock: 0, xp: D.xp * xpMul(c), sc: 1, ...opt };
+  const D = FOES[k], c = run.c, up = run.up || 1, hs = hpMul(c) * up * (D.boss ? 1.05 * (run.tower ? Math.min(1, (1300 + 220 * run.dim) / D.hp) : 1) : 1), e = { k, D, x, y, r: D.r, fly: D.fly, spd: D.spd * rnd(1, 1.18), dmg: D.dmg * dmgMul(c) * up ** .8, st: 'go', tm: rnd(.2, .8), w: rnd(6), dir: 1, kx: 0, ky: 0, fl: 0, fz: 0, burn: 0, shock: 0, xp: D.xp * xpMul(c), sc: 1, ...opt };
   e.hpM = D.hp * hs; if (e.elite) { e.hpM *= 2.6; e.xp *= 2.5; e.dmg *= 1.2; if (e.elite === 'hız') e.spd *= 1.4; if (e.elite === 'zırh') e.hpM *= 1.4; } if (e.mini) { e.hpM *= .35; e.xp *= .3; e.r = 6; }
-  e.hp = e.hpM; if (D.boss) { e.pat = 0; e.tm = 1.2; G.bossE = e; SND.play('roar'); shake(6); UI.banner(D.n, 'Bölüm sonu'); } if (e.minion) e.xp *= .25;
+  e.hp = e.hpM; if (D.boss) { e.pat = 0; e.tm = 1.2; G.bossE = e; SND.play('roar'); shake(6); UI.banner(D.n, run.tower ? 'Kat patronu' : 'Bölüm sonu'); } if (e.minion) e.xp *= .25;
   G.foes.push(e); burst(x, y - 6, 12, [0xb98cff, 0xe8d8ff], 60); return e;
 }
 function nextWave() {
-  const L = LEVELS[run.ch]; G.wave++;
+  const L = run.L; G.wave++;
   if (rm0.boss) { spawnAt(L.boss, { x: rm0.po.x, y: rm0.po.y + 40 }, { fast: 1.6 }); return; }
-  let n = 3.2 + Math.min(run.ch, 14) * .36 + Math.max(0, run.ch - 14) * .04 + run.room * .8 + G.wave * .6, el = run.ch > 0 && G.wave === G.waves && (run.room === 2 || Math.random() < .3);
+  let n = 3.2 + Math.min(run.c, 14) * .36 + clamp(run.c - 14, 0, 66) * .04 + run.room * .8 + G.wave * .6, el = run.c > 0 && G.wave === G.waves && (run.room === 2 || Math.random() < .3);
   while (n > .4) { const k = pickR(L.f), c = FOES[k].xp > 14 ? 1.9 : k === 'bat' ? .6 : 1; n -= c; spawnAt(k, freeSpot(), el ? { elite: pickR(['hız', 'zırh', 'infilak']) } : {}); el = false; }
   SND.play('tele');
 }
@@ -160,7 +181,7 @@ function hurt(d, src) {
   if (P.inv > 0 || P.hp <= 0 || G.state !== 'fight') return; P.inv = .55; d *= P.def;
   if (P.sh > 0) { const a = Math.min(P.sh, d); P.sh -= a; d -= a; burst(P.x, P.y - 10, 8, [0x6fb4ff, 0xffffff], 70); SND.play('shield'); if (P.sh <= 0) endShield(); if (d < 1) return; }
   P.hp -= d; run.taken += d; P.fl = .12; G.red = .5; shake(4); SND.play('hurt'); buzz('MEDIUM'); num(P.x, P.y - 30, Math.round(d), '#ff6a5a', 1); burst(P.x, P.y - 10, 10, [0xd8384a, 0x7a1f3a], 80);
-  if (P.hp <= 0) { P.hp = 0; G.state = 'dead'; G.over = 1.6; G.slow = 1.6; SND.play('lose'); SND.boss = false; burst(P.x, P.y - 10, 40, [0x4256ad, 0xffb03a, 0xffffff], 100); }
+  if (P.hp <= 0) { P.hp = 0; G.state = 'dead'; saveTower(); G.over = 1.6; G.slow = 1.6; SND.play('lose'); SND.boss = false; burst(P.x, P.y - 10, 40, [0x4256ad, 0xffb03a, 0xffffff], 100); }
 }
 function endShield() { P.shT = 0; P.sh = 0; if (P.shR > 2) { boom(P.x, P.y, 46, 2.2 * rm(P.shR), 0x6fb4ff); } P.shR = 0; }
 function gainXP(v) {
@@ -256,7 +277,7 @@ function foeStep(e, dt) {
     if (D.ai === 'charge') e.tm = .45;
   } else if (e.st === 'act') {
     if (D.ai === 'charge') { const ok = move(e, Math.cos(e.a) * D.dash * dt, Math.sin(e.a) * D.dash * dt, cr, e.fly); e.w += dt * 20; if (d < e.r + 8) hurt(e.dmg); if (!ok) e.tm = 0; if (rnd() < .5) burst(e.x, e.y, 1, [0x9a8a90], 20); }
-    if (e.tm <= 0) { e.st = 'go'; e.tm = D.rest * rnd(.8, 1.2) * Math.max(.55, 1 - .028 * run.ch); }
+    if (e.tm <= 0) { e.st = 'go'; e.tm = D.rest * rnd(.8, 1.2) * Math.max(.55, 1 - .028 * run.c); }
   }
 }
 function bossStep(e, dt, go, face, d) {
@@ -339,14 +360,17 @@ function step(dt) {
   /* oda akışı */
   if (G.state === 'fight') {
     const left = G.foes.length + G.pending; if (G.wait > 0) { G.wait -= dt; if (G.wait <= 0) nextWave(); }
-    else if (left <= (G.wave < G.waves ? 1 : 0)) { if (G.wave < G.waves) nextWave(); else { G.state = 'clear'; G.over = run.room === run.rooms - 1 ? 2 : 1; G.shots = G.shots.filter(s => s.p); G.zones = G.zones.filter(z => !z.foe); SND.boss = false; if (run.room === run.rooms - 1) { SND.play('win'); UI.banner('Bölüm tamamlandı', LEVELS[run.ch].n); } } }
+    else if (left <= (G.wave < G.waves ? 1 : 0)) { if (G.wave < G.waves) nextWave(); else { G.state = 'clear'; G.over = run.room === run.rooms - 1 ? 2 : 1; G.shots = G.shots.filter(s => s.p); G.zones = G.zones.filter(z => !z.foe); SND.boss = false; if (run.room === run.rooms - 1) { SND.play('win'); run.tower ? UI.banner(`${run.f}. kat temizlendi`, run.L.n) : UI.banner('Bölüm tamamlandı', run.L.n); } } }
   } else if (G.over > 0 && (G.over -= dt) <= 0) {
-    if (G.state === 'dead') endLevel(false); else if (run.room === run.rooms - 1) endLevel(true);
-    else { const ks = Object.keys(BOONS).filter(k => bn(k) < BOONS[k].max && (k !== 'life' || P.hp < P.hpM * .75 || Math.random() < .3)), c = []; while (c.length < 3) c.push(ks.splice(Math.floor(Math.random() * ks.length), 1)[0]); if (P.hp < P.hpM * .4 && !c.includes('life')) c[2] = 'life'; UI.boon(c, k => { run.b[k] = bn(k) + 1; if (k === 'life') P.hp += P.hpM * .5; calc(); G.state = 'open'; SND.play('door'); burst(rm0.po.x, rm0.po.y - 16, 40, [0xa6ecff, 0x4f8fe0], 90); }); }
-  } else if (G.state === 'open' && Math.hypot(P.x - rm0.po.x, P.y - rm0.po.y) < 13) { G.state = 'go'; run.room++; P.hp = Math.min(P.hpM, P.hp + P.hpM * .08); enterRoom(); }
+    if (G.state === 'dead') endLevel(false); else if (run.room === run.rooms - 1 && !run.tower) endLevel(true);
+    else if (run.tower && run.room < run.rooms - 1) openDoor();
+    else { const more = k => bn(k) < BOONS[k].max || run.tower && ['wrath', 'life', 'ward'].includes(k), few = Object.keys(BOONS).filter(more).length < 4, ks = Object.keys(BOONS).filter(k => more(k) && (few || k !== 'life' || P.hp < P.hpM * .75 || Math.random() < .3)), c = []; while (c.length < 3) c.push(ks.splice(Math.floor(Math.random() * ks.length), 1)[0]); if (P.hp < P.hpM * .4 && !c.includes('life')) c[2] = 'life'; UI.boon(c, k => { run.b[k] = bn(k) + 1; if (k === 'life') P.hp += P.hpM * .5; calc(); openDoor(); }); }
+  } else if (G.state === 'open' && Math.hypot(P.x - rm0.po.x, P.y - rm0.po.y) < 13) { G.state = 'go'; const up = run.tower && run.room === run.rooms - 1; P.hp = Math.min(P.hpM, P.hp + P.hpM * (!run.tower ? .08 : up && run.L.boss ? .3 : .05)); if (up) { run.f++; run.room = 0; setFloor(); } else run.room++; enterRoom(); if (up) floorBanner(); }
 }
+function openDoor() { G.state = 'open'; SND.play('door'); burst(rm0.po.x, rm0.po.y - 16, 40, [0xa6ecff, 0x4f8fe0], 90); }
 function endLevel(win) {
   G.on = false; G.drops.forEach(o => o.k === 'xp' && gainXP(o.v)); G.drops = []; let stars = 0, first = false, staff = null; run.score = 0; run.best = false;
+  if (run.tower) { S.kule = null; SND.boss = false; save(); NET.sync(); return UI.towerEnd(); }
   if (win) { stars = 1 + (run.taken < P.hpM * .8) + (run.t < (LEVELS[run.ch].boss ? 240 : 210)); first = !S.stars[run.ch]; if (first && LEVELS[run.ch].boss) { S.pts++; staff = Object.keys(STAVES).find(k => STAVES[k].by === run.ch + 1); } const old = chScore(run.ch); run.score = scoreOf(run.ch, stars, run.t, run.taken, P.hpM); run.best = run.score > old; S.stars[run.ch] = Math.max(S.stars[run.ch] || 0, stars); S.sc[run.ch] = Math.max(old, run.score); }
   SND.boss = false; save(); NET.sync(); UI.result(win, stars, first, staff);
 }

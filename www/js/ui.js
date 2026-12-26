@@ -33,7 +33,7 @@ const UI = {
     $('#detail').innerHTML = h;
   },
   /* oyun içi */
-  room() { $('#rooms').innerHTML = [0, 1, 2].map(i => `<b class="${i < run.room ? 'f' : i === run.room ? 'n' : ''}"></b>`).join(''); $('#boss').hidden = true; this.slots(); },
+  room() { $('#rooms').innerHTML = (run.tower ? `<em>${run.f}. kat</em>` : '') + [0, 1, 2].map(i => `<b class="${i < run.room ? 'f' : i === run.room ? 'n' : ''}"></b>`).join(''); $('#boss').hidden = true; this.slots(); },
   slots() { $$('.sk').forEach((b, i) => { const k = S.slots[i]; b.hidden = !k; b.innerHTML = k ? img(k) + '<s></s><em></em>' : ''; }); },
   hud() {
     const h = `${Math.ceil(P.hp)}|${P.hpM}|${P.mp | 0}|${P.mpM}|${S.lv}|${S.xp | 0}|${S.pts}|${P.sh | 0}`; if (h !== this.hpS) { this.hpS = h; $('#hp b').style.width = P.hp / P.hpM * 100 + '%'; $('#hp i').style.width = Math.min(100, P.sh / P.hpM * 100) + '%'; $('#hp span').textContent = `${Math.ceil(P.hp)}/${P.hpM}`; $('#mp b').style.width = P.mp / P.mpM * 100 + '%'; $('#xp b').style.width = S.lv >= MAXLV ? '100%' : S.xp / xpNeed(S.lv) * 100 + '%'; $('#lv').textContent = S.lv; const q = $('#plus'); q.hidden = !S.pts; q.lastChild.textContent = S.pts; }
@@ -42,14 +42,27 @@ const UI = {
   },
   banner(a, b) { const e = $('#banner'); e.innerHTML = ''; const s = document.createElement('small'), t = document.createElement('strong'); s.textContent = b; t.textContent = a; if (/puan|açıldı/.test(b)) e.append(t, s); else e.append(s, t); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); },
   hint(t) { const e = $('#hint'); e.textContent = t; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); },
-  boon(ks, cb) { $('#cards').innerHTML = ks.map(k => `<button class="card" data-k="${k}">${img(BOONS[k].ic)}<div><h3>${BOONS[k].n}${bn(k) ? ` ${bn(k) + 1}` : ''}</h3><p>${BOONS[k].d}</p></div></button>`).join(''); this.show('boon'); const t0 = performance.now(); $$('.card').forEach(b => b.onclick = () => { if (performance.now() - t0 < 350) return; SND.play('up'); this.show(null); cb(b.dataset.k); }); },
+  boon(ks, cb) { $('#cards').innerHTML = ks.map(k => `<button class="card" data-k="${k}">${img(BOONS[k].ic)}<div><h3>${BOONS[k].n}${bn(k) ? ` ${bn(k) + 1}` : ''}</h3><p>${BOONS[k].d}</p></div></button>`).join(''); $('#boon p').textContent = run.tower ? 'Düşene kadar seninle.' : 'Bu bölümün sonuna kadar seninle.'; this.show('boon'); const t0 = performance.now(); $$('.card').forEach(b => b.onclick = () => { if (performance.now() - t0 < 350) return; SND.play('up'); this.show(null); cb(b.dataset.k); }); },
+  /* Sonsuz Kule */
+  tower() {
+    G.on = false; SND.boss = false; const o = !!S.stars[0], k = S.kule; $('#tBest').textContent = S.kat ? S.kat + '. kat' : '–'; $('#tNo').hidden = o; $('#tRank2').hidden = !API;
+    $('#tCont').hidden = !o || !k; if (k) $('#tCont').textContent = `Devam et: ${k.f}. kat`; const b = $('#tNew'); b.disabled = !o; b.classList.toggle('main', !k); delete b.dataset.ok; b.textContent = k ? 'Baştan başla' : 'Tırmanmaya başla'; $('#tSk').textContent = 'Yetenekler' + (S.pts ? ` (${S.pts})` : ''); $('#tSk').classList.toggle('glow', S.pts > 0);
+    const T = $('#tDims'); if (!T.children.length) T.innerHTML = ACTS.map((a, i) => `<img src="${face(LEVELS[i * 5 + 4].boss)}" alt="${a.n}" title="${a.n}">`).join(''); this.show('tower');
+  },
+  towerEnd() {
+    const rec = run.f > run.old, m = Math.floor(run.t / 60), s = String(Math.floor(run.t % 60)).padStart(2, '0'); $('#rT').textContent = `${run.f}. kat`; $('#rS').innerHTML = img('skull'); $('#rS').ariaLabel = '';
+    $('#rD').innerHTML = [['En yüksek katın', S.kat + '. kat'], ['Öldürülen', run.kills], ['Süre', `${m}:${s}`], ['Seviye', run.lv0 < S.lv ? `${run.lv0} ’den ${S.lv}` : S.lv]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+    $('#rN').textContent = rec ? 'Yeni rekor! Bu katı arkadaşların da sıralamada görecek.' : `${S.kat > run.f ? `Rekoruna ${S.kat - run.f} kat kaldı` : 'Rekorunu eşitledin'}. Tecrüben sende, güçlenip yeniden tırman.`; $('#next').textContent = 'Yeniden tırman'; $('#rMap').textContent = 'Kule';
+    $('#rSk').innerHTML = `${img('star')}<span>Yetenekler${S.pts ? ` (${S.pts})` : ''}</span>`; $('#rSk').classList.toggle('glow', S.pts > 0); this.show('result');
+  },
   result(win, st, first, staff) {
+    $('#rMap').textContent = 'Harita';
     $('#rT').textContent = win ? 'Zafer' : 'Düştün'; $('#rS').innerHTML = win ? [1, 2, 3].map(i => `<img class="${i <= st ? '' : 'off'}" src="${icon('star')}" alt="">`).join('') : img('skull'); $('#rS').ariaLabel = win ? st + ' yıldız' : '';
     const m = Math.floor(run.t / 60), s = String(Math.floor(run.t % 60)).padStart(2, '0'); $('#rD').innerHTML = [['Öldürülen', run.kills], ['Süre', `${m}:${s}`], ['Tecrübe', Math.round(run.xp)], ['Seviye', run.lv0 < S.lv ? `${run.lv0} ’den ${S.lv}` : S.lv], ...(win ? [[run.best ? 'Yeni rekor' : 'Skor', fmt(run.score)], ['Toplam skor', fmt(total())]] : [])].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
     $('#rN').textContent = staff && run.ch !== LAST ? `Yeni asa: ${STAVES[staff].n}. Yetenekler ekranından kuşanabilirsin.` : win && run.ch === LAST ? 'Hiçliğin Efendisi yenildi, dünya kurtuldu. Şimdi hedef: her bölümde üç yıldız.' : !win ? 'Kazandığın tecrübe sende kaldı. Yeteneklerini güçlendirip yeniden dene.' : st < 3 ? 'Az hasar al ve hızlı bitir: üç yıldız senin.' : 'Kusursuz bir geçişti.';
     $('#next').textContent = win && run.ch < LAST ? 'Sonraki bölüm' : 'Yeniden oyna'; $('#rSk').innerHTML = `${img('star')}<span>Yetenekler${S.pts ? ` (${S.pts})` : ''}</span>`; $('#rSk').classList.toggle('glow', S.pts > 0); this.show('result');
   },
-  pause() { if (!G.on || G.paused) return; this.show('pause'); }
+  pause() { if (!G.on || G.paused) return; saveTower(); $('#quit').textContent = run.tower ? 'Kaydet ve çık' : 'Bölümü bırak'; this.show('pause'); }
 };
 function sets() { $$('[data-set]').forEach(b => { b.setAttribute('aria-pressed', !!S.set[b.dataset.set]); b.lastElementChild.textContent = S.set[b.dataset.set] ? 'Açık' : 'Kapalı'; }); }
 
@@ -58,17 +71,19 @@ document.addEventListener('click', e => {
   SND.start(); const b = e.target.closest('button'); if (!b || b.closest('#pad')) return; if (!b.disabled) SND.play('ui'); const d = b.dataset;
   if (d.set) { S.set[d.set] = S.set[d.set] ? 0 : 1; save(); SND.vol(); sets(); return; }
   if (d.l) { if (!UI.open(+d.l)) return SND.play('no'); if (UI.lvSel === +d.l) return startLevel(+d.l); UI.lvSel = +d.l; return UI.lvInfo(); }
-  if (d.t) { UI.tab = d.t; return UI.draw(); } if (b.classList.contains('cell')) { UI.sel = d.k; return UI.draw(); }
+  if (d.r) return NET.open(d.r); if (d.t) { UI.tab = d.t; return UI.draw(); } if (b.classList.contains('cell')) { UI.sel = d.k; return UI.draw(); }
   if (d.s) { const i = +d.s, j = S.slots.indexOf(UI.sel); if (j >= 0) S.slots[j] = S.slots[i]; S.slots[i] = UI.sel; save(); return UI.draw(); }
   switch (b.id) {
-    case 'play': return UI.map(); case 'tRank': return NET.open(); case 'rBack': return UI.title(); case 'rSave': return NET.rename(); case 'tSet': case 'mSet': UI.setBack = UI.cur; return UI.show('settings'); case 'setBack': return UI.show(UI.setBack || 'title'); case 'mBack': return UI.title();
+    case 'play': return UI.map(); case 'tRank': return NET.open('p', 'title'); case 'tRank2': return NET.open('k', 'tower'); case 'rBack': return NET.from === 'tower' ? UI.tower() : UI.title(); case 'tKule': return UI.tower(); case 'tBack': return UI.title(); case 'tCont': return startTower(true); case 'tSk': return UI.skills('tower');
+    case 'tNew': if (S.kule && !b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Emin misin? Tırmanışın silinir'; setTimeout(() => { if (b.dataset.ok) UI.cur === 'tower' && UI.tower(); }, 3000); return; } return startTower();
+    case 'rSave': return NET.rename(); case 'tSet': case 'mSet': UI.setBack = UI.cur; return UI.show('settings'); case 'setBack': return UI.show(UI.setBack || 'title'); case 'mBack': return UI.title();
     case 'toSk': return UI.skills('map'); case 'rSk': return UI.skills('result'); case 'pSk': return UI.skills('pause'); case 'plus': return UI.skills('game'); case 'go': return startLevel(UI.lvSel);
-    case 'skBack': save(); if (P && G.on) { calc(); UI.slots(); } if (UI.back === 'game') return UI.show(null); if (UI.back === 'map') return UI.map(UI.lvSel); if (UI.back === 'result') { const q = $('#rSk'); q.lastChild.textContent = 'Yetenekler' + (S.pts ? ` (${S.pts})` : ''); q.classList.toggle('glow', S.pts > 0); } return UI.show(UI.back);
+    case 'skBack': save(); if (P && G.on) { calc(); UI.slots(); } if (UI.back === 'game') return UI.show(null); if (UI.back === 'tower') return UI.tower(); if (UI.back === 'map') return UI.map(UI.lvSel); if (UI.back === 'result') { const q = $('#rSk'); q.lastChild.textContent = 'Yetenekler' + (S.pts ? ` (${S.pts})` : ''); q.classList.toggle('glow', S.pts > 0); } return UI.show(UI.back);
     case 'up': { const o = UI.tab === 'sk' ? S.sk : S.pa, k = UI.sel; S.pts--; o[k] = (o[k] || 0) + 1; if (UI.tab === 'sk' && o[k] === 1) { const i = S.slots.indexOf(null); if (i >= 0) S.slots[i] = k; } save(); SND.play('up'); return UI.draw(); }
     case 'wield': S.staff = UI.sel; save(); return UI.draw();
     case 'respec': if (b.dataset.ok) { S.pts += Object.values(S.sk).reduce((a, c) => a + c, 0) - 1 + Object.values(S.pa).reduce((a, c) => a + c, 0); S.sk = { fire: 1 }; S.pa = {}; S.slots = ['fire', null, null, null]; save(); delete b.dataset.ok; b.textContent = 'Puanları sıfırla'; UI.draw(); } else { b.dataset.ok = 1; b.textContent = 'Emin misin?'; setTimeout(() => { delete b.dataset.ok; b.textContent = 'Puanları sıfırla'; }, 2500); } return;
-    case 'pauseB': return UI.pause(); case 'cont': return UI.show(null); case 'quit': case 'rMap': return UI.map(run ? Math.min(LAST, run.ch + (S.stars[run.ch] && b.id === 'rMap' ? 1 : 0)) : undefined);
-    case 'next': return startLevel($('#next').textContent === 'Sonraki bölüm' ? run.ch + 1 : run.ch);
+    case 'pauseB': return UI.pause(); case 'cont': return UI.show(null); case 'quit': case 'rMap': if (run?.tower) { if (b.id === 'quit') saveTower(); return UI.tower(); } return UI.map(run ? Math.min(LAST, run.ch + (S.stars[run.ch] && b.id === 'rMap' ? 1 : 0)) : undefined);
+    case 'next': return run.tower ? startTower() : startLevel($('#next').textContent === 'Sonraki bölüm' ? run.ch + 1 : run.ch);
   }
 });
 

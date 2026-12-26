@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kül Büyücüsü</title>
-<meta name="claude:search" content="Piksel art aksiyon RPG oyunu. Asalı bir büyücüyle 60 bölümde canavar öldürüp seviye atlanır, aktif ve pasif yetenekler geliştirilir, on iki bölüm sonu canavarı yenilir. Hades ve Diablo tarzında, telefonda dokunmatik, bilgisayarda klavye ve fareyle oynanır.">
+<meta name="claude:search" content="Piksel art aksiyon RPG oyunu. Asalı bir büyücüyle 60 bölümde ve Sonsuz Kule’de canavar öldürüp seviye atlanır, aktif ve pasif yetenekler geliştirilir, on iki bölüm sonu canavarı yenilir. Hades ve Diablo tarzında, telefonda dokunmatik, bilgisayarda klavye ve fareyle oynanır.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#180c1e">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -37,12 +37,21 @@
 
 <main class="screen" id="title" hidden>
   <h1>Kül Büyücüsü</h1>
-  <nav><button class="btn main" id="play"><span>Oyuna başla</span></button><button class="btn" id="tRank" data-i="star" hidden>Sıralama</button><button class="btn" id="tSet">Ayarlar</button></nav>
+  <nav><button class="btn main" id="play"><span>Oyuna başla</span></button><button class="btn" id="tKule">Sonsuz Kule</button><button class="btn" id="tRank" data-i="star" hidden>Sıralama</button><button class="btn" id="tSet">Ayarlar</button></nav>
+</main>
+
+<main class="screen mid" id="tower" hidden>
+  <h2>Sonsuz Kule</h2><p>Her katta 3 faz var. Her 5 katta patron düşer, yeni boyut açılır. Düşene kadar tırman.</p>
+  <div id="tDims"></div>
+  <dl><div><dt>En yüksek katın</dt><dd id="tBest"></dd></div></dl>
+  <p id="tNo">Kulenin kapısı 1. bölümü geçince açılır.</p>
+  <nav><button class="btn main" id="tCont"></button><button class="btn" id="tNew"></button><button class="btn" id="tSk"></button><button class="btn" id="tRank2">Kule sıralaması</button><button class="btn" id="tBack">Geri</button></nav>
 </main>
 
 <main class="screen" id="rank" hidden>
   <header><button class="btn sq" id="rBack" aria-label="Geri">‹</button><h2>Sıralama</h2><p class="mut" id="rCount"></p></header>
-  <section class="panel" id="rMe"><div class="mine"><b id="rPos"></b><span>Toplam skorun</span><strong id="rPts"></strong></div><div class="nm"><input id="rName" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Takma adın"><button class="btn main" id="rSave">Adı kaydet</button></div><p id="rErr" role="alert"></p><p class="mut">Takma adın ve skorun herkese görünür. Gerçek adını yazma.</p></section>
+  <div class="tabs" id="rTabs" role="tablist"><button role="tab" data-r="p">Puan</button><button role="tab" data-r="k">Kule</button></div>
+  <section class="panel" id="rMe"><div class="mine"><b id="rPos"></b><span id="rWhat">Toplam skorun</span><strong id="rPts"></strong></div><div class="nm"><input id="rName" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Takma adın"><button class="btn main" id="rSave">Adı kaydet</button></div><p id="rErr" role="alert"></p><p class="mut">Takma adın ve skorun herkese görünür. Gerçek adını yazma.</p></section>
   <p class="panel" id="rNo">İlk bölümü geçince skorun burada görünecek.</p>
   <div id="rList"></div>
 </main>
@@ -55,7 +64,7 @@
 
 <main class="screen" id="skills" hidden>
   <header><button class="btn sq" id="skBack" aria-label="Geri">‹</button><h2>Yetenekler</h2><p class="pt"><b id="pts"></b> puan</p></header>
-  <div id="tabs" role="tablist"><button role="tab" data-t="sk">Aktif</button><button role="tab" data-t="pa">Pasif</button><button role="tab" data-t="st">Asalar</button></div>
+  <div id="tabs" class="tabs" role="tablist"><button role="tab" data-t="sk">Aktif</button><button role="tab" data-t="pa">Pasif</button><button role="tab" data-t="st">Asalar</button></div>
   <div class="split"><div><div id="grid"></div><button class="link" id="respec">Puanları sıfırla</button></div><section id="detail" class="panel"></section></div>
 </main>
 
