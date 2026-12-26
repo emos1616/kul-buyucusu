@@ -6,7 +6,8 @@
   "scripts": {
     "start": "npx --yes serve www",
     "ios:sync": "cap sync ios",
-    "ios:open": "cap open ios"
+    "ios:open": "cap open ios",
+    "deploy": "npx --yes wrangler@4 deploy"
   },
   "dependencies": {
     "@capacitor/cli": "8.7.2",

@@ -30,7 +30,7 @@ Yazı tipi: Jersey 10 (SIL OFL, `www/fonts/OFL.txt`).
 ## Online sıralama
 `server/` klasöründeki Cloudflare Worker skorları saklar (ücretsiz planda çalışır). Kurulum:
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/emos1616/kul-buyucusu/tree/main/server)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/emos1616/kul-buyucusu)
 
 Çıkan adres `www/js/online.js` içindeki `API` değerine yazılır. Uygunsuz bir kaydı silmek için Worker ayarlarına
 `ADMIN` adında gizli bir değişken ekle, sonra `POST /sil` isteğini `{"id":"..."}` ve `x-admin` başlığıyla gönder.

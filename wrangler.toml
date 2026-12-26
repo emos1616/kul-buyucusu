@@ -1,0 +1,11 @@
+name = "kul-siralama"
+main = "server/src/index.js"
+compatibility_date = "2025-09-01"
+
+[[durable_objects.bindings]]
+name = "TABLO"
+class_name = "Tablo"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Tablo"]

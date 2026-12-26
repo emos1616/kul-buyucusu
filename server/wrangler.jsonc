@@ -1,7 +1,0 @@
-{
-  "name": "kul-siralama",
-  "main": "src/index.js",
-  "compatibility_date": "2026-11-01",
-  "durable_objects": { "bindings": [{ "name": "TABLO", "class_name": "Tablo" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Tablo"] }]
-}
