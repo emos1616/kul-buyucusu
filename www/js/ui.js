@@ -1,7 +1,7 @@
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const img = (k, c = '') => `<img class="ic ${c}" src="${icon(k)}" alt="">`;
-const thumbs = {}; const face = k => thumbs[k] ||= SPR[k].f[0][0].toDataURL();
+const thumbs = {}; const face = k => thumbs[k] ||= (() => { const a = ART[k], p = new Pix(a.w, a.h); a.draw(p, 0, 0); return p.outline().cv().toDataURL(); })();
 const UI = {
   touch: matchMedia('(pointer:coarse)').matches, cur: 'title', tab: 'sk', sel: 'fire', lvSel: 0, back: 'map', hpS: '',
   show(k) { this.cur = k; $$('.screen').forEach(e => e.hidden = e.id !== k); $('#hud').hidden = !!k && !['pause', 'boon'].includes(k); if (k) { G.paused = true; I.mx = I.my = 0; I.atk = false; I.aim = I.skAim = null; resetStick(); } else G.paused = false; const s = k && $('#' + k); if (s) s.scrollTop = 0; },
@@ -10,8 +10,10 @@ const UI = {
   map(sel) {
     G.on = false; kuleCik(); SND.boss = false; if (sel === undefined) { sel = LEVELS.findIndex((l, i) => this.open(i) && !S.stars[i]); if (sel < 0) sel = LAST; } this.lvSel = sel;
     $('#mLv').textContent = 'Seviye ' + S.lv; $('#mXp').style.width = S.lv >= MAXLV ? '100%' : S.xp / xpNeed(S.lv) * 100 + '%'; const b = $('#toSk'); b.classList.toggle('glow', S.pts > 0); b.innerHTML = `${img('star')}<span>Yetenekler${S.pts ? ` (${S.pts})` : ''}</span>`;
-    $('#acts').innerHTML = ACTS.map((a, i) => `<section class="act" style="--m:${THEME[i].map};${this.open(i * 5) ? `background-image:linear-gradient(rgba(22,11,28,.35),rgba(22,11,28,.62)),url(${this.actBg(i)})` : ''}"><h3>${a.n}</h3><p>${a.d}</p><div class="nodes">${[0, 1, 2, 3, 4].map(j => { const n = i * 5 + j, o = this.open(n), s = S.stars[n] || 0, L = LEVELS[n]; return `<button class="node ${o ? '' : 'shut'} ${n === sel ? 'on' : ''} ${L.boss ? 'bossn' : ''}" data-l="${n}" aria-label="Bölüm ${n + 1}: ${L.n}${o ? '' : ', kilitli'}">${o ? L.boss ? `<img src="${face(L.boss)}" alt="">` : n + 1 : img('lock')}<i>${[1, 2, 3].map(q => `<b class="${q <= s ? 'f' : ''}"></b>`).join('')}</i></button>`; }).join('')}</div></section>`).join('');
+    $('#acts').innerHTML = ACTS.map((a, i) => `<section class="act" style="--m:${THEME[i].map};" ${this.open(i * 5) ? `data-bg="${i}"` : ''}><h3>${a.n}</h3><p>${a.d}</p><div class="nodes">${[0, 1, 2, 3, 4].map(j => { const n = i * 5 + j, o = this.open(n), s = S.stars[n] || 0, L = LEVELS[n]; return `<button class="node ${o ? '' : 'shut'} ${n === sel ? 'on' : ''} ${L.boss ? 'bossn' : ''}" data-l="${n}" aria-label="Bölüm ${n + 1}: ${L.n}${o ? '' : ', kilitli'}">${o ? L.boss ? `<img src="${face(L.boss)}" alt="">` : n + 1 : img('lock')}<i>${[1, 2, 3].map(q => `<b class="${q <= s ? 'f' : ''}"></b>`).join('')}</i></button>`; }).join('')}</div></section>`).join('');
     this.lvInfo(); this.show('map'); $('.node.on')?.scrollIntoView({ block: 'center' });
+    /* arka planlar bölge ekrana yaklaşınca çizilir */
+    this.obs?.disconnect(); this.obs = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; this.obs.unobserve(e.target); e.target.style.backgroundImage = `linear-gradient(rgba(22,11,28,.35),rgba(22,11,28,.62)),url(${this.actBg(+e.target.dataset.bg)})`; }), { root: $('#acts'), rootMargin: '300px' }); $$('.act[data-bg]').forEach(e => this.obs.observe(e));
   },
   actBg(i) { return (this.bgs ||= [])[i] ||= genRoom(i, 40 + i, false).img.toDataURL(); },
   lvInfo() { const n = this.lvSel, L = LEVELS[n]; $('#lvName').textContent = `${n + 1}. ${L.n}`; $('#lvFoes').innerHTML = [...L.f, L.boss].filter(Boolean).map(k => `<img src="${face(k)}" alt="${FOES[k].n}" title="${FOES[k].n}">`).join(''); $$('.node').forEach(e => e.classList.toggle('on', +e.dataset.l === n)); },
@@ -20,14 +22,14 @@ const UI = {
   draw() {
     const T = this.tab, act = T === 'sk', set = act ? SKILLS : T === 'pa' ? PASSIVES : STAVES, own = act ? S.sk : S.pa; if (!set[this.sel]) this.sel = T === 'st' ? S.staff : Object.keys(set)[0];
     $('#pts').textContent = S.pts; $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === T));
-    const pips = r => `<i class="pips">${[1, 2, 3, 4, 5].map(q => `<b class="${q <= r ? 'f' : ''}"></b>`).join('')}</i>`;
+    const pips = r => `<i class="pips">${[1, 2, 3, 4, 5].map(q => `<b class="${q <= r - MAXRANK ? 'f u' : q <= r ? 'f' : ''}"></b>`).join('')}</i>`, top = act ? MAXRANK : USTA, val = act ? q => q : er;
     $('#grid').innerHTML = Object.entries(set).map(([k, d]) => { const lock = T === 'st' ? !asaVar(k) : S.lv < d.lv; return `<button class="cell ${k === this.sel ? 'on' : ''} ${lock ? 'shut' : ''}" data-k="${k}">${T === 'st' ? `<img class="ic stf" src="${STAFF[k][28].toDataURL()}" alt="">` : img(d.ic || k)}<span>${d.n}</span>${T === 'st' ? `<em>${S.staff === k ? 'Elinde' : lock ? 'Kilitli' : 'Hazır'}</em>` : lock ? `<em>Seviye ${d.lv}</em>` : pips(own[k] || 0)}${act && S.slots.includes(k) ? `<u>${S.slots.indexOf(k) + 1}</u>` : ''}</button>`; }).join('');
     const k = this.sel, d = set[k], r = own[k] || 0; let h = `<h3>${d.n}</h3><p>${d.d}</p>`;
     if (T === 'st') { const lock = !asaVar(k); h += lock ? `<p class="mut">${ANA ? 'Bu tırmanışta' : d.by + '. bölümün sonundaki'} ${FOES[LEVELS[d.by - 1].boss].n} yenilince kazanılır.</p>` : `<button class="btn main" id="wield" ${S.staff === k ? 'disabled' : ''}>${S.staff === k ? 'Kullanılıyor' : 'Bu asayı kuşan'}</button>`; }
     else {
-      const a = d.st(Math.max(r, 1)), b = r && r < MAXRANK ? d.st(r + 1) : null; h += `<dl>${a.map(([n, v], i) => `<div><dt>${n}</dt><dd>${v}${b && b[i][1] !== v ? ` <ins>${b[i][1]}</ins>` : ''}</dd></div>`).join('')}${act ? `<div><dt>Mana</dt><dd>${d.mp}</dd></div><div><dt>Bekleme</dt><dd>${d.cd} sn</dd></div>` : ''}</dl>`;
+      const a = d.st(val(Math.max(r, 1))), b = r && r < top ? d.st(val(r + 1)) : null; h += `<dl>${a.map(([n, v], i) => `<div><dt>${n}</dt><dd>${v}${b && b[i][1] !== v ? ` <ins>${b[i][1]}</ins>` : ''}</dd></div>`).join('')}${act ? `<div><dt>Mana</dt><dd>${d.mp}</dd></div><div><dt>Bekleme</dt><dd>${d.cd} sn</dd></div>` : ''}</dl>`;
       if (act) h += `<ul><li class="${r > 2 ? 'got' : ''}"><b>3. kademe</b> ${d.s3}</li><li class="${r > 4 ? 'got' : ''}"><b>5. kademe</b> ${d.s5}</li></ul>`;
-      const lock = S.lv < d.lv; h += `<button class="btn main" id="up" ${lock || !S.pts || r >= MAXRANK ? 'disabled' : ''}>${lock ? `Seviye ${d.lv} gerekli` : r >= MAXRANK ? 'En yüksek kademe' : !S.pts ? 'Puanın yok' : r ? `${r + 1}. kademeye yükselt` : 'Öğren'}</button>`;
+      const nl = r >= MAXRANK && !act ? 60 : d.lv, lock = S.lv < nl && r < top; if (!act && r >= MAXRANK) h += '<p class="mut">Ustalık kademesi</p>'; h += `<button class="btn main" id="up" ${lock || !S.pts || r >= top ? 'disabled' : ''}>${lock ? `Seviye ${nl} gerekli` : r >= top ? 'En yüksek kademe' : !S.pts ? 'Puanın yok' : r ? `${r + 1}. kademeye yükselt` : 'Öğren'}</button>`;
       if (act && r) h += `<div class="slots" role="group" aria-label="Yuvaya yerleştir"><span>Yuva</span>${S.slots.map((s, i) => `<button data-s="${i}" class="${s === k ? 'on' : ''}" aria-label="${i + 1}. yuva">${s ? img(s) : ''}<b>${i + 1}</b></button>`).join('')}</div>`;
     }
     $('#detail').innerHTML = h;
@@ -58,7 +60,7 @@ const UI = {
     $('#rMap').textContent = 'Harita'; $('#rSk').hidden = false;
     $('#rT').textContent = win ? 'Zafer' : 'Düştün'; $('#rS').innerHTML = win ? [1, 2, 3].map(i => `<img class="${i <= st ? '' : 'off'}" src="${icon('star')}" alt="">`).join('') : img('skull'); $('#rS').ariaLabel = win ? st + ' yıldız' : '';
     const m = Math.floor(run.t / 60), s = String(Math.floor(run.t % 60)).padStart(2, '0'); $('#rD').innerHTML = [['Öldürülen', run.kills], ['Süre', `${m}:${s}`], ['Tecrübe', Math.round(run.xp)], ['Seviye', run.lv0 < S.lv ? `${run.lv0} ’den ${S.lv}` : S.lv], ...(win ? [[run.best ? 'Yeni rekor' : 'Skor', fmt(run.score)], ['Toplam skor', fmt(total())]] : [])].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
-    $('#rN').textContent = staff && run.ch !== LAST ? `Yeni asa: ${STAVES[staff].n}. Yetenekler ekranından kuşanabilirsin.` : win && run.ch === LAST ? 'Hiçliğin Efendisi yenildi, dünya kurtuldu. Şimdi hedef: her bölümde üç yıldız.' : !win ? 'Kazandığın tecrübe sende kaldı. Yeteneklerini güçlendirip yeniden dene.' : st < 3 ? 'Az hasar al ve hızlı bitir: üç yıldız senin.' : 'Kusursuz bir geçişti.';
+    $('#rN').textContent = first && run.ch === 59 ? `Hiçliğin Efendisi yenildi ama ardında yeni diyarlar açıldı. Yeni asa: ${STAVES.hiclik.n}.` : staff && run.ch !== LAST ? `Yeni asa: ${STAVES[staff].n}. Yetenekler ekranından kuşanabilirsin.` : win && run.ch === LAST ? `${first ? `Yeni asa: ${STAVES.anka.n}. ` : ''}Anka küle döndü, bütün diyarlar kurtuldu. Şimdi hedef: her bölümde üç yıldız.` : !win ? 'Kazandığın tecrübe sende kaldı. Yeteneklerini güçlendirip yeniden dene.' : st < 3 ? 'Az hasar al ve hızlı bitir: üç yıldız senin.' : 'Kusursuz bir geçişti.';
     $('#next').textContent = win && run.ch < LAST ? 'Sonraki bölüm' : 'Yeniden oyna'; $('#rSk').innerHTML = `${img('star')}<span>Yetenekler${S.pts ? ` (${S.pts})` : ''}</span>`; $('#rSk').classList.toggle('glow', S.pts > 0); this.show('result');
   },
   pause() { if (!G.on || G.paused) return; saveTower(); $('#quit').textContent = run.tower ? 'Kaydet ve çık' : 'Bölümü bırak'; this.show('pause'); }

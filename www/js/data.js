@@ -1,6 +1,6 @@
 'use strict';
 /* Denge ve içerik: oyunun sayıları bu dosyadadır. */
-const MAXLV = 60, MAXRANK = 5;
+const MAXLV = 100, MAXRANK = 5, USTA = 9; /* 60. seviyeden sonra pasifler 9. kademeye kadar çıkar */
 const xpNeed = l => Math.round(52 * l ** 1.32);
 
 const SKILLS = {
@@ -18,6 +18,8 @@ const SKILLS = {
   time: { n: 'Zamanı Durdur', lv: 52, mp: 50, cd: 24, aim: 0, col: 0xd9a441, d: 'Bütün düşmanları dondurur, büyülerini yok eder. Patronlar yavaşlar.', s3: 'Yeteneklerin 2 sn erken hazır olur', s5: 'Duran düşmanlar ağır hasar alır', st: r => [['Süre', (1.8 + r * .3).toFixed(1) + ' sn']] }
 };
 const rm = r => 1 + .25 * (Math.max(r, 1) - 1);
+/* ustalık kademeleri yarım etki verir */
+const er = r => Math.min(r, MAXRANK) + .5 * Math.max(0, r - MAXRANK);
 const pct = v => '%' + Math.round(v * 100);
 const PASSIVES = {
   heat: { n: 'Kor Kalp', lv: 1, ic: 'fire', d: 'Bütün hasarın artar.', st: r => [['Hasar', '+' + pct(r * .08)]] },
@@ -48,7 +50,19 @@ const STAVES = {
   zaman: { n: 'Akrep ve Yelkovan', d: 'Çok hızlı atar, kritikte beklemeleri kısaltır.', by: 45 },
   kan: { n: 'Kont’un Asası', d: 'Her vuruş biraz can verir.', by: 50 },
   simsek: { n: 'Şimşek Asası', d: 'Vuruşlar yandaki düşmana sıçrar.', by: 55 },
-  hiclik: { n: 'Hiçlik Asası', d: 'Oklar düşmanı kendisi bulur.', by: 60 }
+  hiclik: { n: 'Hiçlik Asası', d: 'Oklar düşmanı kendisi bulur.', by: 60 },
+  murekkep: { n: 'Mürekkep Asası', d: 'Vurulan düşman yavaşlar.', by: 65 },
+  kukla: { n: 'Kuklacı Asası', d: 'Oklar geri döner, dönüşte de vurur.', by: 70 },
+  kovan: { n: 'Kovan Asası', d: 'Vuruşlardan hedef arayan arılar çıkar.', by: 75 },
+  gulle: { n: 'Gülle Asası', d: 'Yavaş atar, dev patlama yapar.', by: 80 },
+  demir: { n: 'Buhar Asası', d: 'Her beşinci atış ezip geçen bir top olur.', by: 85 },
+  tas: { n: 'Gorgon Asası', d: 'Vuruşlar bazen düşmanı taşa çevirir.', by: 90 },
+  ay: { n: 'Hilal Asası', d: 'Kritik vuruş şansı çok yüksektir.', by: 95 },
+  ayna: { n: 'Ayna Asası', d: 'Her atış arkana da gider.', by: 100 },
+  magma: { n: 'Magma Asası', d: 'Oklar düştüğü yerde lav bırakır.', by: 105 },
+  yildiz: { n: 'Takımyıldız Asası', d: 'Vuruşlar bazen gökten yıldız indirir.', by: 110 },
+  veba: { n: 'Veba Asası', d: 'Yaralı düşmana çok daha ağır vurur.', by: 115 },
+  anka: { n: 'Anka Asası', d: 'Oklar yakar. Bir kez düşersen küllerinden doğarsın.', by: 120 }
 };
 const BOONS = {
   multi: { n: 'Çatal Ok', ic: 'fork', d: 'Asa atışına bir ok daha ekler.', max: 3 },
@@ -108,12 +122,51 @@ const FOES = {
   clock: { n: 'Saat Ustası', hp: 2450, spd: 30, dmg: 15, r: 20, xp: 380, boss: ['cross', 'spiral', 'slam', 'cross', 'summon', 'wave'], call: 'gear', k: 'flame', area: 54 },
   count: { n: 'Kan Kontu', hp: 2450, spd: 38, dmg: 15, r: 19, xp: 390, boss: ['blink', 'fan', 'rush', 'summon', 'blink', 'ring', 'cross'], call: 'bat', k: 'hex', area: 52 },
   storm: { n: 'Fırtına Lordu', hp: 2550, spd: 36, dmg: 15, r: 20, xp: 400, boss: ['cross', 'blink', 'wave', 'rain', 'spiral', 'blink', 'fan'], call: 'harpy', k: 'hex', area: 54 },
-  void: { n: 'Hiçliğin Efendisi', hp: 4000, spd: 34, dmg: 15, r: 22, xp: 600, boss: ['cross', 'wave', 'blink', 'spiral', 'summon', 'rain', 'blink', 'ring', 'slam'], call: 'shade', k: 'hex', area: 58 }
+  void: { n: 'Hiçliğin Efendisi', hp: 4000, spd: 34, dmg: 15, r: 22, xp: 600, boss: ['cross', 'wave', 'blink', 'spiral', 'summon', 'rain', 'blink', 'ring', 'slam'], call: 'shade', k: 'hex', area: 58 },
+  /* 61-120 */
+  tome: { n: 'Uçan Kitap', hp: 58, spd: 44, dmg: 13, r: 9, xp: 15, ai: 'shoot', wind: .7, rest: 1.8, fly: 1, shot: { n: 2, spd: 88, k: 'hex', arc: .7, hom: 1.5 } },
+  ink: { n: 'Mürekkep Lekesi', hp: 78, spd: 42, dmg: 14, r: 9, xp: 13, ai: 'melee', reach: 19, wind: .45, rest: .7, split: 1 },
+  clown: { n: 'Palyaço', hp: 62, spd: 44, dmg: 15, r: 8, xp: 16, ai: 'shoot', wind: .7, rest: 1.5, lob: 'bomb' },
+  doll: { n: 'İpli Kukla', hp: 66, spd: 52, dmg: 15, r: 8, xp: 15, ai: 'melee', reach: 23, wind: .42, rest: .6, blink: 3.6 },
+  wasp: { n: 'Kovan Bekçisi', hp: 50, spd: 70, dmg: 14, r: 8, xp: 14, ai: 'charge', wind: .4, rest: .8, dash: 275, fly: 1 },
+  larva: { n: 'Dev Larva', hp: 92, spd: 32, dmg: 14, r: 9, xp: 14, ai: 'melee', reach: 20, wind: .5, rest: .8, burst: 1 },
+  pirate: { n: 'Hayalet Korsan', hp: 82, spd: 48, dmg: 17, r: 9, xp: 17, ai: 'melee', reach: 25, wind: .45, rest: .6 },
+  gunner: { n: 'Topçu', hp: 70, spd: 32, dmg: 17, r: 9, xp: 17, ai: 'shoot', wind: 1, rest: 1.9, shot: { n: 1, spd: 210, k: 'flame', nova: 6 } },
+  drone: { n: 'Buharlı Göz', hp: 60, spd: 46, dmg: 13, r: 9, xp: 15, ai: 'shoot', wind: .6, rest: 1.4, fly: 1, shot: { n: 3, spd: 150, k: 'arrow', arc: .1 } },
+  hammer: { n: 'Çekiçli Dev', hp: 150, spd: 30, dmg: 22, r: 12, xp: 26, ai: 'slam', reach: 29, area: 38, wind: .85, rest: 1.1, ring: 1 },
+  cobra: { n: 'Tapınak Kobrası', hp: 64, spd: 36, dmg: 14, r: 9, xp: 15, ai: 'shoot', wind: .7, rest: 1.7, lob: 'pool' },
+  jaguar: { n: 'Kutsal Jaguar', hp: 72, spd: 68, dmg: 17, r: 9, xp: 17, ai: 'charge', wind: .4, rest: .8, dash: 285 },
+  moth: { n: 'Ay Güvesi', hp: 62, spd: 46, dmg: 13, r: 9, xp: 16, ai: 'shoot', wind: .7, rest: 1.7, fly: 1, shot: { n: 4, spd: 96, k: 'hex', arc: .5 }, nova: 8 },
+  hare: { n: 'Kızıl Göz Tavşan', hp: 56, spd: 74, dmg: 14, r: 8, xp: 14, ai: 'charge', wind: .32, rest: .6, dash: 260 },
+  card: { n: 'Kart Askeri', hp: 86, spd: 46, dmg: 17, r: 9, xp: 17, ai: 'melee', reach: 28, wind: .48, rest: .55 },
+  copy: { n: 'Kırık Suret', hp: 66, spd: 40, dmg: 14, r: 8, xp: 18, ai: 'shoot', wind: .6, rest: 1.5, shot: { n: 3, spd: 118, k: 'hex', arc: .3, hom: .9 }, blink: 4.2 },
+  sala: { n: 'Semender', hp: 76, spd: 48, dmg: 15, r: 10, xp: 16, ai: 'shoot', wind: .6, rest: 1.6, shot: { n: 5, spd: 128, k: 'flame', arc: .16 } },
+  cinder: { n: 'Kor Yarasa', hp: 40, spd: 78, dmg: 12, r: 7, xp: 10, ai: 'bat', fly: 1 },
+  comet: { n: 'Öfkeli Yıldız', hp: 64, spd: 64, dmg: 16, r: 9, xp: 17, ai: 'charge', wind: .45, rest: .8, dash: 290, fly: 1, nova: 5 },
+  seer: { n: 'Yıldız Falcısı', hp: 68, spd: 34, dmg: 14, r: 8, xp: 19, ai: 'shoot', wind: .8, rest: 1.8, shot: { n: 5, spd: 104, k: 'hex', arc: .3 }, heal: 1 },
+  rat: { n: 'Veba Sıçanı', hp: 42, spd: 80, dmg: 12, r: 8, xp: 9, ai: 'melee', reach: 18, wind: .3, rest: .5 },
+  sick: { n: 'Vebalı', hp: 88, spd: 34, dmg: 16, r: 8, xp: 16, ai: 'melee', reach: 22, wind: .5, rest: .7, burst: 1 },
+  sunk: { n: 'Güneş Muhafızı', hp: 150, spd: 36, dmg: 20, r: 11, xp: 26, ai: 'slam', reach: 30, area: 38, wind: .75, rest: .9, ring: 1 },
+  spark: { n: 'Alev Ruhu', hp: 60, spd: 50, dmg: 14, r: 8, xp: 16, ai: 'shoot', wind: .55, rest: 1.4, fly: 1, shot: { n: 3, spd: 138, k: 'flame', arc: .22 }, nova: 6 },
+  sage: { n: 'Mürekkep Bilgesi', hp: 3900, spd: 30, dmg: 15, r: 19, xp: 560, boss: ['seek', 'pools', 'fan', 'seek', 'blink', 'summon', 'spiral'], call: 'tome', k: 'hex', area: 54 },
+  puppet: { n: 'Kukla Ustası', hp: 4000, spd: 32, dmg: 15, r: 20, xp: 580, boss: ['grid', 'summon', 'fan', 'grid', 'wave', 'blink'], call: 'doll', k: 'hex', area: 54 },
+  hive: { n: 'Kovan Kraliçesi', hp: 4100, spd: 40, dmg: 15, r: 22, xp: 600, boss: ['triple', 'seek', 'summon', 'pools', 'triple', 'ring'], call: 'wasp', k: 'bone', area: 54 },
+  captain: { n: 'Kaptan Karasakal', hp: 4200, spd: 34, dmg: 15, r: 20, xp: 620, boss: ['volley', 'rush', 'fan', 'volley', 'summon', 'slam'], call: 'pirate', k: 'flame', area: 56 },
+  iron: { n: 'Demir Dev', hp: 4600, spd: 24, dmg: 16, r: 23, xp: 640, boss: ['sweep', 'slam', 'rain', 'sweep', 'gaps', 'summon'], call: 'drone', k: 'flame', area: 62 },
+  medusa: { n: 'Taş Bakışlı Medusa', hp: 4400, spd: 30, dmg: 15, r: 21, xp: 660, boss: ['gaze', 'fan', 'pools', 'gaze', 'spiral', 'summon'], call: 'cobra', k: 'hex', area: 54 },
+  were: { n: 'Ay Kurdu', hp: 4400, spd: 46, dmg: 15, r: 20, xp: 680, boss: ['pounce', 'triple', 'ring', 'pounce', 'summon', 'slam'], call: 'hare', k: 'bone', area: 56 },
+  twin: { n: 'Kara Suret', hp: 4500, spd: 38, dmg: 15, r: 18, xp: 700, boss: ['blink', 'sweep', 'seek', 'rain', 'summon', 'blink', 'cross', 'gaps'], call: 'copy', k: 'hex', area: 54 },
+  worm: { n: 'Magma Solucanı', hp: 4700, spd: 26, dmg: 16, r: 23, xp: 720, boss: ['dig', 'fan', 'rain', 'dig', 'spiral', 'slam'], call: 'sala', k: 'flame', area: 58 },
+  bull: { n: 'Takımyıldız Boğası', hp: 4900, spd: 38, dmg: 16, r: 23, xp: 750, boss: ['triple', 'cage', 'slam', 'gaps', 'triple', 'rain'], call: 'comet', k: 'hex', area: 60 },
+  plague: { n: 'Veba Hekimi', hp: 5000, spd: 34, dmg: 16, r: 20, xp: 780, boss: ['cage', 'volley', 'seek', 'summon', 'cage', 'wave', 'blink'], call: 'rat', k: 'hex', area: 56 },
+  phoenix: { n: 'Küllerin Ankası', hp: 5200, spd: 42, dmg: 16, r: 24, xp: 1200, boss: ['gaps', 'pounce', 'rain', 'sweep', 'seek', 'triple', 'cage', 'spiral', 'summon'], call: 'spark', k: 'flame', area: 62, reborn: 1 }
 };
-/* zorluk eğrisi: ilk 15 bölümde dik, sonra yumuşak */
-const hpMul = c => 1.15 + .33 * Math.min(c, 14) + .21 * Math.max(0, c - 14) + .2 * Math.max(0, c - 42), dmgMul = c => 1.2 + .16 * Math.min(c, 14) + .11 * Math.max(0, c - 14) + .07 * Math.max(0, c - 42), xpMul = c => 1 + .24 * Math.min(c, 14) + .07 * Math.max(0, c - 14);
+/* zorluk eğrisi: ilk 15 bölümde dik, sonra yumuşak; k: bölüm modu, 60'tan sonra oyuncunun güçlenme hızına uyar */
+const hpMul = (c, k) => 1.15 + .33 * Math.min(c, 14) + .21 * Math.max(0, c - 14) + .2 * Math.max(0, c - 42) + (k ? .1 * Math.max(0, c - 59) : 0), dmgMul = (c, k) => 1.2 + .16 * Math.min(c, 14) + .11 * Math.max(0, c - 14) + .07 * Math.max(0, c - 42) + (k ? .13 * Math.max(0, c - 59) : 0), xpMul = c => 1 + .24 * Math.min(c, 14) + .07 * Math.max(0, c - 14);
 const ACTS = [{ n: 'Kemik Mahzeni', d: 'Unutulmuş kralın mezarı' }, { n: 'Çürük Orman', d: 'Kökler altında ağ örülür' }, { n: 'Kül Kalesi', d: 'Ateşin tahtı' },
-  { n: 'Donmuş Geçit', d: 'Nefesin bile donar' }, { n: 'Kum Mezarlığı', d: 'Altın uyur, lanet uyumaz' }, { n: 'Batık Tapınak', d: 'Dualar suyun altında kaldı' }, { n: 'Kristal Madeni', d: 'Işık burada diş çıkarır' }, { n: 'Zehir Bataklığı', d: 'Sis yutar, çamur saklar' }, { n: 'Saat Kulesi', d: 'Her çark sana karşı döner' }, { n: 'Kan Şatosu', d: 'Kont misafir bekliyor' }, { n: 'Fırtına Kulesi', d: 'Bulutların üstünde savaş' }, { n: 'Hiçlik', d: 'Her şeyin bittiği yer' }];
+  { n: 'Donmuş Geçit', d: 'Nefesin bile donar' }, { n: 'Kum Mezarlığı', d: 'Altın uyur, lanet uyumaz' }, { n: 'Batık Tapınak', d: 'Dualar suyun altında kaldı' }, { n: 'Kristal Madeni', d: 'Işık burada diş çıkarır' }, { n: 'Zehir Bataklığı', d: 'Sis yutar, çamur saklar' }, { n: 'Saat Kulesi', d: 'Her çark sana karşı döner' }, { n: 'Kan Şatosu', d: 'Kont misafir bekliyor' }, { n: 'Fırtına Kulesi', d: 'Bulutların üstünde savaş' }, { n: 'Hiçlik', d: 'Her şeyin bittiği yer' },
+  { n: 'Yasak Kütüphane', d: 'Burada kitaplar seni okur' }, { n: 'Lanetli Karnaval', d: 'Kahkahalar hiç susmaz' }, { n: 'Altın Kovan', d: 'Vızıltı kemiklerine işler' }, { n: 'Hayalet Liman', d: 'Gemiler battı, mürettebat kaldı' }, { n: 'Demir Dökümhane', d: 'Çekiçler kendi kendine vurur' }, { n: 'Yılan Tapınağı', d: 'Heykeller bir zamanlar insandı' },
+  { n: 'Ay Bahçesi', d: 'Dolunay burada hiç batmaz' }, { n: 'Ayna Sarayı', d: 'Yansıman sana gülümsemiyor' }, { n: 'Erimiş Çekirdek', d: 'Zemin nefes alıyor' }, { n: 'Yıldız Rasathanesi', d: 'Gökyüzü sana bakıyor' }, { n: 'Veba Şehri', d: 'Çanlar ölüler için çalıyor' }, { n: 'Anka Yuvası', d: 'Kül, başlangıçtır' }];
 const LEVELS = [
   { n: 'Sessiz Merdiven', f: ['skel', 'bat'] }, { n: 'Mezar Koridoru', f: ['skel', 'archer', 'bat'] }, { n: 'Kırık Lahitler', f: ['skel', 'archer', 'ghoul'] }, { n: 'Kemik Ocağı', f: ['skel', 'archer', 'bat', 'ghoul'] }, { n: 'Kralın Uykusu', f: ['skel', 'archer', 'ghoul'], boss: 'bone' },
   { n: 'Islak Kökler', f: ['shroom', 'slime'] }, { n: 'Spor Bahçesi', f: ['shroom', 'spider', 'slime'] }, { n: 'Şaman Çemberi', f: ['spider', 'shaman', 'slime'] }, { n: 'Ağ Geçidi', f: ['spider', 'shaman', 'shroom', 'bat'] }, { n: 'Ana’nın Yuvası', f: ['spider', 'shaman', 'slime'], boss: 'queen' },
@@ -126,6 +179,18 @@ const LEVELS = [
   { n: 'Paslı Kapı', f: ['gear', 'tin'] }, { n: 'Oyuncak Kışlası', f: ['tin', 'gear'] }, { n: 'Dişli Boğazı', f: ['gear', 'golem', 'tin'] }, { n: 'Sarkaç Köprüsü', f: ['gear', 'tin', 'knight', 'miner'] }, { n: 'On İkinci Vuruş', f: ['tin', 'gear'], boss: 'clock' },
   { n: 'Kırmızı Halı', f: ['vamp', 'bat'] }, { n: 'Taş Bekçiler', f: ['garg', 'bat', 'vamp'] }, { n: 'Kan Mahzeni', f: ['vamp', 'ghoul', 'hound'] }, { n: 'Gece Balosu', f: ['vamp', 'garg', 'knight'] }, { n: 'Kont’un Sofrası', f: ['vamp', 'garg', 'bat'], boss: 'count' },
   { n: 'Rüzgâr Basamağı', f: ['harpy', 'imp'] }, { n: 'Yıldırım Balkonu', f: ['volt', 'harpy'] }, { n: 'Bulut Köprüsü', f: ['harpy', 'volt', 'garg'] }, { n: 'Fırtınanın Gözü', f: ['volt', 'harpy', 'tin', 'wisp'] }, { n: 'Gök Tahtı', f: ['harpy', 'volt'], boss: 'storm' },
-  { n: 'Işıksız Kapı', f: ['shade', 'bat'] }, { n: 'Bakan Karanlık', f: ['eye', 'shade'] }, { n: 'Unutulan Yankılar', f: ['shade', 'mummy', 'volt', 'eye'] }, { n: 'Son Basamak', f: ['shade', 'eye', 'garg', 'gear'] }, { n: 'Her Şeyin Sonu', f: ['shade', 'eye'], boss: 'void' }
+  { n: 'Işıksız Kapı', f: ['shade', 'bat'] }, { n: 'Bakan Karanlık', f: ['eye', 'shade'] }, { n: 'Unutulan Yankılar', f: ['shade', 'mummy', 'volt', 'eye'] }, { n: 'Son Basamak', f: ['shade', 'eye', 'garg', 'gear'] }, { n: 'Her Şeyin Sonu', f: ['shade', 'eye'], boss: 'void' },
+  { n: 'Tozlu Raflar', f: ['tome', 'ink'] }, { n: 'Fısıldayan Sayfalar', f: ['tome', 'ink', 'shade'] }, { n: 'Mürekkep Mahzeni', f: ['ink', 'tome', 'mummy'] }, { n: 'Yasaklı Bölüm', f: ['tome', 'ink', 'volt', 'knight'] }, { n: 'Son Cümle', f: ['tome', 'ink'], boss: 'sage' },
+  { n: 'Bilet Gişesi', f: ['clown', 'doll'] }, { n: 'Atlıkarınca', f: ['doll', 'clown', 'tin'] }, { n: 'Kahkaha Tüneli', f: ['clown', 'doll', 'shade'] }, { n: 'Perde Arkası', f: ['doll', 'clown', 'gear', 'vamp'] }, { n: 'Büyük Gösteri', f: ['clown', 'doll'], boss: 'puppet' },
+  { n: 'Balmumu Geçit', f: ['wasp', 'larva'] }, { n: 'Kuluçka Odası', f: ['larva', 'wasp', 'spider'] }, { n: 'Bal Nehri', f: ['wasp', 'larva', 'slime'] }, { n: 'İğne Yağmuru', f: ['wasp', 'larva', 'harpy', 'scorp'] }, { n: 'Kraliçe Hücresi', f: ['wasp', 'larva'], boss: 'hive' },
+  { n: 'Sisli İskele', f: ['pirate', 'gunner'] }, { n: 'Enkaz Güverte', f: ['pirate', 'gunner', 'crab'] }, { n: 'Barut Ambarı', f: ['gunner', 'miner', 'pirate'] }, { n: 'Lanetli Mürettebat', f: ['pirate', 'gunner', 'siren', 'shade'] }, { n: 'Kaptan Köşkü', f: ['pirate', 'gunner'], boss: 'captain' },
+  { n: 'Paslı Avlu', f: ['drone', 'gear'] }, { n: 'Kömür Hattı', f: ['hammer', 'drone'] }, { n: 'Pres Odası', f: ['hammer', 'drone', 'tin'] }, { n: 'Kıvılcım Yağmuru', f: ['drone', 'hammer', 'golem', 'imp'] }, { n: 'Ana Kazan', f: ['hammer', 'drone'], boss: 'iron' },
+  { n: 'Sarmaşık Merdiven', f: ['cobra', 'jaguar'] }, { n: 'Taşlaşmış Bahçe', f: ['jaguar', 'cobra', 'shroom'] }, { n: 'Kurban Taşı', f: ['jaguar', 'cobra', 'shaman'] }, { n: 'Bin Heykel', f: ['cobra', 'jaguar', 'garg', 'toad'] }, { n: 'Gorgon’un Gözü', f: ['cobra', 'jaguar'], boss: 'medusa' },
+  { n: 'Gümüş Çimen', f: ['hare', 'moth'] }, { n: 'Güve Dansı', f: ['moth', 'hare', 'wisp'] }, { n: 'Uluma Tepesi', f: ['hare', 'moth', 'wolf'] }, { n: 'Kızıl Dolunay', f: ['moth', 'hare', 'hound', 'yeti'] }, { n: 'Kurdun Tahtı', f: ['hare', 'moth'], boss: 'were' },
+  { n: 'Çatlak Salon', f: ['card', 'copy'] }, { n: 'Kart Kalesi', f: ['card', 'copy', 'knight'] }, { n: 'Sonsuz Yansıma', f: ['copy', 'shard', 'card'] }, { n: 'Kırık Yüzler', f: ['copy', 'card', 'eye', 'doll'] }, { n: 'Öteki Sen', f: ['card', 'copy'], boss: 'twin' },
+  { n: 'Kor Damarı', f: ['sala', 'cinder'] }, { n: 'Lav Şelalesi', f: ['sala', 'cinder', 'golem'] }, { n: 'Obsidyen Köprü', f: ['cinder', 'sala', 'hound'] }, { n: 'Dünyanın Midesi', f: ['sala', 'golem', 'cinder', 'imp'] }, { n: 'Solucan Çukuru', f: ['sala', 'cinder'], boss: 'worm' },
+  { n: 'Kırık Mercek', f: ['comet', 'seer'] }, { n: 'Kuyruklu Yağmur', f: ['comet', 'seer', 'eye'] }, { n: 'Burçlar Çarkı', f: ['seer', 'comet', 'volt'] }, { n: 'Işık Yılı Köprüsü', f: ['comet', 'seer', 'copy', 'moth'] }, { n: 'Boğa Burcu', f: ['comet', 'seer'], boss: 'bull' },
+  { n: 'Karantina Kapısı', f: ['rat', 'sick'] }, { n: 'Sıçan Kanalları', f: ['rat', 'toad', 'sick'] }, { n: 'Boş Çarşı', f: ['sick', 'rat', 'ghoul'] }, { n: 'Çan Kulesi', f: ['sick', 'rat', 'garg', 'larva'] }, { n: 'Hekimin Evi', f: ['sick', 'rat'], boss: 'plague' },
+  { n: 'Güneş Basamakları', f: ['sunk', 'spark'] }, { n: 'Tüy Yağmuru', f: ['spark', 'harpy', 'sunk'] }, { n: 'Altın Ocak', f: ['sunk', 'spark', 'sala'] }, { n: 'Küllerin Yolu', f: ['spark', 'sunk', 'comet', 'hammer'] }, { n: 'Yeniden Doğuş', f: ['sunk', 'spark'], boss: 'phoenix' }
 ];
 const LAST = LEVELS.length - 1;

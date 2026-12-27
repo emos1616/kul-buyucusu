@@ -1,6 +1,6 @@
 # Kül Büyücüsü
 
-Piksel art aksiyon RPG. 60 bölüm, 12 patron, 12 aktif ve 14 pasif yetenek, 13 asa.
+Piksel art aksiyon RPG. 120 bölüm, 24 patron, 12 aktif ve 14 pasif yetenek, 25 asa.
 
 ## Dene
 `npm start` ya da `www/` klasörünü herhangi bir statik sunucuya koy (HTTPS).

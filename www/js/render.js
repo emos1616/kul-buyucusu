@@ -24,6 +24,7 @@ function draw() {
     const u = clamp(z.t / z.T, 0, 1); if (z.t < 0) continue;
     if (z.k === 'warn' || z.k === 'meteor') { X.globalAlpha = z.k === 'meteor' ? .3 : .75; D(disc(z.r, z.c, 'f'), z.x, z.y); X.globalAlpha = 1; D(disc(z.r * u, z.c, 'o'), z.x, z.y); D(disc(z.r, z.k === 'meteor' ? 0xffc04a : 0xff8a7a, 'o'), z.x, z.y); }
     else if (z.k === 'line') { X.globalAlpha = .3 + u * .3; X.fillStyle = hx(z.c); X.save(); X.translate(z.x, z.y); X.rotate(z.a); X.fillRect(0, -z.r, z.L, z.r * 2); X.fillRect(0, -z.r, z.L * u, z.r * 2); X.restore(); }
+    else if (z.k === 'cone') { X.fillStyle = hx(z.c); const cone = r => { X.beginPath(); X.moveTo(z.x, z.y); X.arc(z.x, z.y, r, z.a - z.w, z.a + z.w); X.fill(); }; X.globalAlpha = z.son ? (1 - u) * .7 : .26; cone(z.r); if (!z.son) cone(z.r * u); }
     else if (z.k === 'pool') { X.globalAlpha = Math.min(1, (z.T - z.t) * 2) * .8; D(disc(z.r, mix(z.c, 0x201018, .45), 's'), z.x, z.y); D(disc(z.r - 3, z.c, 'f'), z.x, z.y); }
     else if (z.k === 'ice') { X.globalAlpha = (1 - u) * .5; D(disc(z.r, 0xa6ecff, 'f'), z.x, z.y); }
     else if (z.k === 'sum') { X.globalAlpha = .9; D(disc(z.r, z.c, 'o'), z.x, z.y); D(disc(z.r * (1 - u) + 2, 0xffffff, 'o'), z.x, z.y); }
@@ -33,13 +34,14 @@ function draw() {
   if (I.skAim && P.hp > 0) { const a = I.skAim; X.globalAlpha = .7; if (a.spot) D(disc(34, 0xffe08a, 'f'), P.x + Math.cos(a.ang) * a.d, P.y + Math.sin(a.ang) * a.d); else { X.fillStyle = '#ffe08a'; for (let d = 16; d < 130; d += 7) X.fillRect(Math.round(P.x + Math.cos(a.ang) * d) - 1, Math.round(P.y + Math.sin(a.ang) * d) - 1, 3, 3); } X.globalAlpha = 1; }
   /* gölgeler */
   X.fillStyle = 'rgba(12,4,16,.42)'; const sh = (x, y, r) => { r = Math.round(r); x = Math.round(x); y = Math.round(y); X.fillRect(x - r, y - 1, r * 2, 3); X.fillRect(x - r + 2, y - 2, r * 2 - 4, 5); };
-  for (const e of G.foes) sh(e.x, e.y, e.r); if (P.hp > 0) sh(P.x, P.y, 8); for (const p of rm0.pillars) sh(p.x, p.y, 9);
+  for (const e of G.foes) if (!e.hid) sh(e.x, e.y, e.r); if (P.hp > 0) sh(P.x, P.y, 8); for (const p of rm0.pillars) sh(p.x, p.y, 9);
   /* derinlik sıralı çizim */
   const L = []; for (const p of rm0.pillars) L.push([p.y, () => X.drawImage(PROPS.pillar[act], p.x - 10, p.y - 35)]);
   for (const o of rm0.torches) L.push([o.y - 20, () => { if (act !== 1 && !T.orb) X.drawImage(PROPS.torch[Math.floor(t * 9 + o.x) % 3], o.x - 4, o.y - 11); else D(disc(3, T.orb || 0x7fffd0, 's'), o.x, o.y - 2); }]);
-  for (const e of G.foes) if (see(e.x, e.y, 50)) L.push([e.y, () => {
+  for (const e of G.foes) if (!e.hid && see(e.x, e.y, 60)) L.push([e.y, () => {
     const s = SPR[e.k], fr = e.st === 'wind' ? 4 : e.st === 'act' || e.st === 'do' ? 5 : e.k === 'bat' ? [0, 1, 2, 3][Math.floor(e.w) % 4 & 3] : Math.floor(e.w) & 3, f = s.f[fr], d = e.dir < 0 ? 1 : 0, c = e.fl > 0 ? f[2 + d] : e.fz > 0 && !e.D.boss ? f[4 + d] : f[d];
-    let x = Math.round(e.x - s.w / 2), y = Math.round(e.y - s.h + 3 - (e.fly ? 7 + Math.sin(t * 5 + e.xp) * 2 : 0)), w = s.w, h = s.h; if (e.mini) { w = Math.round(w * .65); h = Math.round(h * .65); x = Math.round(e.x - w / 2); y = Math.round(e.y - h + 2); }
+    let x = Math.round(e.x - s.w / 2), y = Math.round(e.y - s.h + 3 - (e.fly ? 7 + Math.sin(t * 5 + e.xp) * 2 : 0) - (e.z || 0)), w = s.w, h = s.h; if (e.mini) { w = Math.round(w * .65); h = Math.round(h * .65); x = Math.round(e.x - w / 2); y = Math.round(e.y - h + 2); }
+    if (e.st === 'reb') { h = Math.max(6, Math.round(s.h * clamp(1.05 - e.tm / 2, .12, 1))); y = Math.round(e.y - h + 3); }
     if (e.st === 'wind' && Math.floor(e.tm * 16) % 2 === 0) x += 1;
     if (e.elite) { const o = tinted(f[d], { 'hız': '#6fe8ff', 'zırh': '#ffc95a', 'infilak': '#ff5a4a' }[e.elite]); for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) X.drawImage(o, x + i, y + j); }
     X.drawImage(f[d], x, y, w, h); if (c !== f[d]) { X.globalAlpha = e.fl > 0 ? .85 : .62; X.drawImage(c, x, y, w, h); X.globalAlpha = 1; }
@@ -48,7 +50,7 @@ function draw() {
   if (P.hp > 0) L.push([P.y, () => {
     const d = P.dir < 0 ? 1 : 0, f = SPR.mage.f[P.swing > 0 ? 5 : P.mv ? Math.floor(P.w) & 3 : Math.floor(t * 1.6) % 2 ? 0 : 0], sp = P.whirl > 0, idle = !sp && P.swing <= 0 && !P.beam && !I.atk, a = sp ? t * 22 : idle ? -Math.PI / 2 + P.dir * .16 : P.ang - (P.swing > .1 ? P.dir * .5 : 0), st = STAFF[S.staff][((Math.round(a / TAU * 32) % 32) + 32) % 32];
     const sx = Math.round(P.x - 22 + P.dir * 8 + (idle ? 0 : Math.cos(a) * 5)), sy = Math.round(P.y - 33 + (idle ? (P.mv ? Math.floor(P.w) % 2 : 0) : Math.sin(a) * 4)), back = Math.sin(a) < -.3 && !idle; if (P.inv > 0 && P.fl <= 0 && Math.floor(t * 20) % 2 && G.state === 'fight' && P.dcdT < P.dcd - .28) X.globalAlpha = .55;
-    if (back) X.drawImage(st, sx, sy); X.drawImage(f[P.fl > 0 ? 2 + d : d], Math.round(P.x - 13), Math.round(P.y - 28)); if (!back) X.drawImage(st, sx, sy); X.globalAlpha = 1; P.tx = sx + 22 + Math.cos(a) * 14; P.ty = sy + 22 + Math.sin(a) * 14;
+    if (back) X.drawImage(st, sx, sy); X.drawImage(f[P.fl > 0 ? 2 + d : d], Math.round(P.x - 13), Math.round(P.y - 28)); if (P.tas > 0) X.drawImage(tinted(f[d], '#a8a89a'), Math.round(P.x - 13), Math.round(P.y - 28)); if (!back) X.drawImage(st, sx, sy); X.globalAlpha = 1; P.tx = sx + 22 + Math.cos(a) * 14; P.ty = sy + 22 + Math.sin(a) * 14;
   }]);
   for (const z of G.zones) if (z.k === 'clone') L.push([z.y, () => { const d = Math.cos(z.a) < 0 ? 1 : 0, f = SPR.mage.f[z.tick > .2 ? 5 : 0], a = Math.cos(z.a) < 0 ? 24 + 6 : 26; X.globalAlpha = Math.min(1, (z.T - z.t) * 2) * .8; X.drawImage(f[d], Math.round(z.x - 13), Math.round(z.y - 28)); X.globalAlpha *= .5; X.drawImage(f[4 + d], Math.round(z.x - 13), Math.round(z.y - 28)); X.globalAlpha = 1; X.drawImage(STAFF[S.staff][((Math.round(z.a / TAU * 32) % 32) + 32) % 32], Math.round(z.x - 22 + (d ? -8 : 8)), Math.round(z.y - 33)); }]);
   if (G.state === 'open') L.push([rm0.po.y, () => X.drawImage(PROPS.portal[Math.floor(t * 8) % 4], rm0.po.x - 18, rm0.po.y - 38)]);

@@ -64,7 +64,7 @@ h1{font-size:clamp(64px,19vw,112px);line-height:.92;text-align:center;max-width:
 .cell.on{--c:var(--gold);background:var(--pan2)}.cell.shut .ic{filter:brightness(.35) saturate(.3)}.cell.shut{color:var(--mut)}
 .cell em{font-style:normal;font-size:17px;color:var(--gold)}
 .cell u{position:absolute;right:0;top:0;width:20px;height:20px;background:var(--gold);color:#2a0f12;text-decoration:none;font-weight:700;font-size:18px;line-height:20px}
-.pips{display:flex;gap:3px}.stf{width:66px;height:66px;margin:-12px 0}
+.pips{display:flex;gap:3px}.pips b.u{background:#6fe8ff}.stf{width:66px;height:66px;margin:-12px 0}
 .panel{background:var(--pan);padding:16px;display:grid;gap:10px;align-content:start}
 .mut{color:var(--mut)}
 dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px}dl div{display:flex;justify-content:space-between;gap:8px}dt{color:var(--mut)}dd{font-weight:700;text-align:right}
@@ -120,5 +120,5 @@ ul{list-style:none;display:grid;gap:3px;color:var(--mut)}li b{color:inherit}li.g
 .row b,.row strong{font-weight:400}.row b{text-align:center;color:var(--mut)}.row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row i{font-style:normal;font-size:18px;color:var(--mut)}.row strong{text-align:right}
 .row.top b{color:var(--gold);font-size:28px}.row.me{background:#7a2236;box-shadow:inset 0 0 0 3px var(--gold)}.row.me i{color:var(--ink)}
 #rooms em{font-style:normal;font-weight:700;line-height:9px;color:var(--gold);text-shadow:0 2px 0 #1a0c1c;margin-right:4px}
-#tDims{display:grid;grid-template-columns:repeat(6,44px);gap:8px 10px;justify-content:center;align-items:end}#tDims img{max-width:44px;max-height:40px;justify-self:center}
-@media(orientation:landscape) and (max-height:520px){#title nav{gap:7px}#title .btn{min-height:42px;padding-block:4px}#tower{gap:9px}#tower h2{font-size:40px}#tower>p{max-width:none}#tDims{grid-template-columns:repeat(12,40px)}#tower nav{grid-template-columns:1fr 1fr;width:min(520px,100%)}}
+#tDims{display:grid;grid-template-columns:repeat(8,34px);gap:7px 6px;justify-content:center;align-items:end}#tDims img{max-width:34px;max-height:32px;justify-self:center}
+@media(orientation:landscape) and (max-height:520px){#title nav{gap:7px}#title .btn{min-height:42px;padding-block:4px}#tower{gap:9px}#tower h2{font-size:40px}#tower>p{max-width:none}#tDims{grid-template-columns:repeat(12,34px);gap:4px 8px}#tower nav{grid-template-columns:1fr 1fr;width:min(520px,100%)}}

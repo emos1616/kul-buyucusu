@@ -10,9 +10,9 @@ const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; 
 const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 class Pix {
-  constructor(w, h) { this.w = w; this.h = h; this.d = new Int32Array(w * h).fill(-1); }
+  constructor(w, h, oy = 0) { this.w = w; this.h = h; this.oy = oy; /* üstte boşluk */ this.d = new Int32Array(w * h).fill(-1); }
   g(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? -1 : this.d[y * this.w + x]; }
-  p(x, y, c) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = c; return this; }
+  p(x, y, c) { x = Math.round(x); y = Math.round(y) + this.oy; if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = c; return this; }
   r(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.p(x + i, y + j, c); return this; }
   e(cx, cy, rx, ry, c) {
     for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++)
@@ -25,7 +25,7 @@ class Pix {
     return this;
   }
   poly(a, c) {
-    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+    for (let y = -this.oy; y < this.h - this.oy; y++) for (let x = 0; x < this.w; x++) {
       let ins = false; const px = x + .01, py = y + .01;
       for (let i = 0, j = a.length - 2; i < a.length; j = i, i += 2)
         if ((a[i + 1] > py) !== (a[j + 1] > py) && px < (a[j] - a[i]) * (py - a[i + 1]) / (a[j + 1] - a[i + 1]) + a[i]) ins = !ins;
@@ -35,7 +35,7 @@ class Pix {
   }
   /* parçayı ayrı gölgeleyip üstüne koyar: hacim hissi buradan gelir */
   part(fn, hi = .22, lo = .3) {
-    const q = new Pix(this.w, this.h); fn(q); const o = q.d.slice(), W = this.w;
+    const q = new Pix(this.w, this.h, this.oy); fn(q); const o = q.d.slice(), W = this.w;
     for (let y = 0; y < this.h; y++) for (let x = 0; x < W; x++) {
       const c = o[y * W + x]; if (c < 0) continue;
       const at = (i, j) => i < 0 || j < 0 || i >= W || j >= this.h ? -1 : o[j * W + i];
@@ -222,9 +222,9 @@ function bakeSprites() {
 /* her canavar ilk gerektiğinde çizilir, açılış hızlı kalır */
 function bake1(k) {
   {
-    const a = ART[k], fr = [], add = (s, po) => { const p = new Pix(a.w, a.h); a.draw(p, s, po); const c = p.outline().cv(), f = flipX(c); fr.push([c, f, tint(c, '#fff'), tint(f, '#fff'), tint(c, '#8fe4ff'), tint(f, '#8fe4ff')]); };
+    const a = ART[k], fr = [], add = (s, po) => { const p = new Pix(a.w, a.h + (a.pad || 0), a.pad); a.draw(p, s, po); const c = p.outline().cv(), f = flipX(c); fr.push([c, f, tint(c, '#fff'), tint(f, '#fff'), tint(c, '#8fe4ff'), tint(f, '#8fe4ff')]); };
     add(0, 0); add(1, 0); add(0, 0); add(-1, 0); add(0, 1); add(0, 2);
-    return { w: a.w, h: a.h, f: fr };
+    return { w: a.w, h: a.h + (a.pad || 0), f: fr };
   }
 }
 /* asa: 32 yöne önceden çizilir */
